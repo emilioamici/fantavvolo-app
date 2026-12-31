@@ -32,7 +32,7 @@ export function PlayerSheet({ open, id, onClose }: SheetProps) {
               : <Jersey player={s.player} size={56} />}
             <div className="min-w-0 flex-1">
               <p className="text-title-medium">{roleName(s.player.role)}{s.player.number !== undefined ? ` · #${s.player.number}` : ''}</p>
-              <p className="text-body-medium text-on-surface-variant">{`${t('base {n}', { n: fmt(s.player.base) })} · ${t('{n} crediti', { n: fmt(s.player.price) })}`}</p>
+              <p className="text-body-medium text-on-surface-variant">{t('{n} crediti', { n: fmt(s.player.price) })}</p>
             </div>
           </div>
           <dl className="grid grid-cols-3 gap-2 text-center">
@@ -62,10 +62,9 @@ function PlayerForm({ p, onClose }: { p?: Player; onClose: () => void }) {
   const [number, setNumber] = useState(p?.number?.toString() ?? '')
   const [role, setRole] = useState<Role>(p?.role ?? 'S')
   const [mascot, setMascot] = useState<PlayerMascot | ''>(p?.mascot ?? '')
-  const [base, setBase] = useState(p?.base ?? 6)
   const [price, setPrice] = useState(p?.price ?? 10)
   const n = parseInt(number, 10)
-  const save = (extra: Partial<Player> = {}) => { savePlayer({ id: p?.id, name: name.trim(), number: Number.isNaN(n) ? undefined : n, role, ...(mascot ? { mascot } : {}), base, price, ...(p?.inactive ? { inactive: true } : {}), ...extra }); onClose() }
+  const save = (extra: Partial<Player> = {}) => { savePlayer({ id: p?.id, name: name.trim(), number: Number.isNaN(n) ? undefined : n, role, ...(mascot ? { mascot } : {}), base: p?.base ?? 6, price, ...(p?.inactive ? { inactive: true } : {}), ...extra }); onClose() }
   const hasPlayed = db.scores.some((s) => s.playerId === p?.id && s.played)
   const mascotOpts: Array<{ id: PlayerMascot | ''; label: string }> = [
     { id: 'boy', label: t('Ragazzo') },
@@ -99,9 +98,7 @@ function PlayerForm({ p, onClose }: { p?: Player; onClose: () => void }) {
           })}
         </div>
       </div>
-      <Row label={t('Punti base')}><Stepper label={t('Punti base')} value={base} text={fmt(base)} step={0.5} max={20} onChange={setBase} /></Row>
       <Row label={t('Costo in crediti')}><Stepper label={t('Costo in crediti')} value={price} onChange={setPrice} /></Row>
-      <p className="text-body-small text-on-surface-variant">{t('I punti base li prende ogni volta che gioca. In ogni partita si possono ritoccare.')}</p>
       {p && (p.inactive
         ? <button type="button" className="btn btn-tonal w-full" onClick={() => save({ inactive: undefined })}>{t('Rimetti in rosa')}</button>
         : <Remove label={hasPlayed ? t('Metti fuori rosa') : t('Elimina')} onClick={() => void askConfirm({ title: hasPlayed ? t('Mettere fuori rosa {name}?', { name: p.name }) : t('Eliminare {name}?', { name: p.name }), text: hasPlayed ? t('Non si potrà più schierare, ma i suoi punti restano.') : undefined, confirm: hasPlayed ? t('Fuori rosa') : t('Elimina'), danger: true }).then((yes) => { if (yes) { removePlayer(p.id); onClose() } })} />)}
@@ -208,7 +205,7 @@ function MemberForm({ m, onClose }: { m?: Member; onClose: () => void }) {
         <div>
           <p id="league-role" className="mb-2 text-label-large text-on-surface-variant">{t('Ruolo nella lega')}</p>
           <div role="radiogroup" aria-labelledby="league-role" className="space-y-2">
-            {([['player', t('Partecipante'), t('Gioca con la sua fantasquadra')], ['manager', t('Gestore lega'), t('Inserisce solo risultati, bonus e malus, anche in Partita live')], ['admin', t('Admin'), t('Fa tutto: chiude le partite, gestisce rosa, regole, calendario e ruoli')]] as const).map(([id, label, hint]) => (
+            {([['player', t('Partecipante'), t('Gioca con la sua fantasquadra')], ['manager', t('Gestore lega'), t('Inserisce solo risultati, voti, bonus e malus, anche in Partita live')], ['admin', t('Admin'), t('Fa tutto: chiude le partite, gestisce rosa, regole, calendario e ruoli')]] as const).map(([id, label, hint]) => (
               <button key={id} type="button" role="radio" aria-checked={role === id} onClick={() => setRole(id)} className={`option ${role === id ? 'option-selected' : ''}`}>
                 <span className="min-w-0 flex-1"><span className="block text-title-small">{label}</span><span className="block text-body-small">{hint}</span></span>
                 {role === id && <Check size={20} aria-hidden className="shrink-0" />}

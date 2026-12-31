@@ -2,7 +2,7 @@ import { Camera, Crown, MapPin, Trash2, Trophy } from 'lucide-react'
 import { useRef, useState, type ReactNode } from 'react'
 import type { Match, Player } from '../types'
 import { compressSquadLogo, initialOf, isLightColor } from '../lib/avatar'
-import { fmt, hasResult, isLive, isLocked, matchTitle, resultText, roleName, signed, type PlayerPoints } from '../lib/game'
+import { fmt, hasResult, isLive, isLocked, matchTitle, resultText, roleName, signed, type Part, type PlayerPoints } from '../lib/game'
 import { whenText } from '../lib/notifications'
 import { countdown } from '../lib/time'
 import { useApp } from '../store/AppContext'
@@ -79,8 +79,12 @@ export function PlayerLine({ player, detail, children }: { player?: Player; deta
   )
 }
 
-/** «Base 6 · 🎯 Ace ×2 +6 · 🥅 Battuta sbagliata −1» */
-export const breakdown = (p: PlayerPoints): string => [t('Base {n}', { n: fmt(p.base) }), ...p.parts.map((x) => `${x.rule.icon} ${x.rule.name}${x.times > 1 ? ` ×${x.times}` : ''} ${signed(x.points)}`)].join(' · ')
+const partText = (x: Part): string => `${x.rule.icon} ${x.rule.name}${x.times > 1 ? ` ×${x.times}` : ''} ${signed(x.points)}`
+/** Un inizio e poi bonus e malus: «non ha giocato · 👕 Dimentica la divisa −3» */
+export const withParts = (first: string, parts: Part[]): string => [first, ...parts.map(partText)].join(' · ')
+/** «Voto 6,5 · 🎯 Ace ×2 +6 · 🥅 Battuta sbagliata −1» */
+export const breakdown = (p: PlayerPoints): string =>
+  withParts(p.base !== undefined ? t('Base {n}', { n: fmt(p.base) }) : p.vote !== undefined ? t('Voto {n}', { n: fmt(p.vote) }) : t('senza voto'), p.parts)
 
 /** Lo stato di una partita in parole. */
 export function matchState(m: Match, now = Date.now()): string {

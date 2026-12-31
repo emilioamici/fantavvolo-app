@@ -60,8 +60,8 @@ function Content() {
         t('Un admin mette in calendario la partita.'),
         t('Ogni partecipante schiera titolari, capitano e una riserva, entro i crediti.'),
         t('All’inizio della partita, o all’orario scelto dall’admin, le formazioni si chiudono e diventano visibili a tutti.'),
-        t('Admin e gestori segnano risultato, bonus e malus, anche durante la partita. I punti sono provvisori.'),
-        t('Un admin chiude la partita e i punti entrano in classifica.'),
+        t('Admin e gestori segnano bonus e malus prima, durante o dopo la partita. I punti sono provvisori.'),
+        t('Dopo la partita danno un voto a chi ha giocato, poi un admin la chiude e i punti entrano in classifica.'),
       ]} />,
     },
     {
@@ -95,8 +95,8 @@ function Content() {
     {
       id: 'points', icon: <Star size={20} />, title: t('Come si calcolano i punti'),
       body: <>
-        <p>{t('Chi scende in campo prende i suoi punti base, più i bonus, meno i malus. Chi non gioca non prende nulla. La fantasquadra somma i punti dei titolari, con quelli del capitano moltiplicati anche se negativi.')}</p>
-        <p>{t('Esempio: 6,5 punti base, +10 di bonus e −1 di malus fanno 15,5 punti. Se è il tuo capitano, te ne porta {n}.', { n: fmt(15.5 * captain) })}</p>
+        <p>{t('Chi scende in campo prende il voto della partita, da 1 a 10, più i bonus, meno i malus. Chi non gioca non prende nulla. La fantasquadra somma i punti dei titolari, con quelli del capitano moltiplicati anche se negativi.')}</p>
+        <p>{t('Esempio: voto 6,5, +10 di bonus e −1 di malus fanno 15,5 punti. Se è il tuo capitano, te ne porta {n}.', { n: fmt(15.5 * captain) })}</p>
         <h3 className="text-title-small">{t('Bonus e malus della tua lega')}</h3>
         <ul className="divide-y divide-outline-variant">
           {rules.map((r) => (
@@ -122,12 +122,12 @@ function Content() {
       body: <>
         <List items={[
           tb('<b>Admin:</b> fa tutto. Gestisce rosa, regole, partite e ruoli, e chiude le partite.'),
-          tb('<b>Gestore lega:</b> segna risultato, chi è in campo, bonus e malus.'),
+          tb('<b>Gestore lega:</b> segna risultato, chi è in campo, voti, bonus e malus.'),
           t('Gli inviti li manda solo chi ha creato la lega.'),
         ]} />
         <h3 className="text-title-small">{t('Preparare la lega')}</h3>
         <List ordered items={[
-          tb('In <b>Rosa</b> aggiungi i giocatori con ruolo, punti base e costo, poi controlla bonus e malus.'),
+          tb('In <b>Rosa</b> aggiungi i giocatori con ruolo e costo, poi controlla bonus e malus.'),
           tb('Scegli crediti, titolari e capitano in <b>Impostazioni → Regole del gioco</b>.'),
           tb('In <b>Partite</b> aggiungi la prima partita.'),
           tb('In <b>Impostazioni → Lega e partecipanti</b> invita le email Google di chi gioca, poi manda link e istruzioni con <b>Invita tramite WhatsApp</b>. Entra solo chi hai invitato.'),
@@ -135,9 +135,10 @@ function Content() {
         ]} />
         <h3 className="text-title-small">{t('Segnare e chiudere una partita')}</h3>
         <List items={[
+          tb('<b>Prima della partita:</b> apri la partita e tocca <b>Bonus e malus</b>, per esempio per chi dimentica la divisa. Contano solo se poi gioca.'),
           tb('<b>Partita live:</b> durante il gioco tocca un giocatore, poi il bonus o malus. Potete segnare in più persone insieme.'),
-          tb('<b>Punteggi:</b> per compilare tutto con calma, set vinti compresi.'),
-          tb('<b>Chiudi la partita:</b> solo per gli admin. Servono il risultato e almeno un giocatore sceso in campo.'),
+          tb('<b>Voti e punteggi:</b> dopo la partita dai un voto a chi ha giocato, con i mezzi punti. Qui completi anche set vinti, bonus e malus.'),
+          tb('<b>Chiudi la partita:</b> solo per gli admin. Servono il risultato e il voto di chi è sceso in campo.'),
           tb('<b>Riapri e correggi:</b> la partita esce dalla classifica finché un admin non la chiude di nuovo, con le regole di quel momento.'),
         ]} />
       </>,

@@ -29,19 +29,18 @@ export function RosterView() {
               <li key={p.id}>
                 <button type="button" onClick={() => openSheet({ kind: 'player', id: p.id })} className={`card w-full p-3 ${p.inactive ? 'opacity-60' : ''}`}>
                   <PlayerLine player={p} detail={`${roleName(p.role)}${p.inactive ? ` · ${t('fuori rosa')}` : ''}`}>
-                    <span className="text-right text-body-small text-on-surface-variant"><span className="block text-title-medium tabular-nums text-on-surface">{fmt(p.base)}</span>{t('punti base')}</span>
                     <span className="ml-2 text-right text-body-small text-on-surface-variant"><span className="block text-title-medium tabular-nums text-on-surface">{fmt(p.price)}</span>{t('crediti')}</span>
                   </PlayerLine>
                 </button>
               </li>
             ))}
           </ul>
-        ) : <EmptyState className="card mt-4" mascot="coach" title={t('La rosa è ancora vuota.')} text={admin ? t('Aggiungi i giocatori con i loro punti base e quanto costano.') : t('Chi organizza deve prima aggiungere i giocatori.')} />
+        ) : <EmptyState className="card mt-4" mascot="coach" title={t('La rosa è ancora vuota.')} text={admin ? t('Aggiungi i giocatori con il ruolo e quanto costano.') : t('Chi organizza deve prima aggiungere i giocatori.')} />
       ) : (
         <>
           <div className="mt-4 flex items-center gap-3">
             <MascotImg kind="coach" className="h-16 w-auto shrink-0" />
-            <p className="text-body-medium text-on-surface-variant">{t('Chi scende in campo prende i suoi punti base, poi si sommano bonus e malus.')}</p>
+            <p className="text-body-medium text-on-surface-variant">{t('Chi gioca prende un voto dopo la partita, poi si sommano bonus e malus.')}</p>
           </div>
           {groups.map(({ title, list }) => (
             <section key={title}>

@@ -12,6 +12,15 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '1.11.0', date: '2026-12-31',
+    title: { it: 'Il voto dopo la partita', en: 'Grades after the match' },
+    items: [
+      { it: 'I punti di un giocatore ora sono il voto della partita più bonus e malus: i punti base non contano più. Le partite già chiuse restano com’erano.', en: 'A player’s points are now their grade for the match plus bonuses and penalties: base points no longer count. Matches already closed stay as they were.' },
+      { it: 'Dopo la partita admin e gestori danno un voto da 1 a 10, con i mezzi punti, a chi ha giocato. Senza tutti i voti la partita non si chiude.', en: 'After the match, admins and managers give everyone who played a grade from 1 to 10, in half points. The match can’t be closed until every grade is in.' },
+      { it: 'Bonus e malus si possono segnare anche prima della partita: apri la partita e tocca «Bonus e malus».', en: 'Bonuses and penalties can also be entered before the match: open the match and tap “Bonuses and penalties”.' },
+    ],
+  },
+  {
     version: '1.10.0', date: '2026-12-31',
     title: { it: 'Handbook', en: 'Handbook' },
     items: [

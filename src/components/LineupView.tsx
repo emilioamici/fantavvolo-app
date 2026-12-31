@@ -104,7 +104,7 @@ function Editor({ matchId }: { matchId: string }) {
           return (
             <li key={p.id} className={`flex items-center rounded-md transition-colors ${starter || reserve ? 'bg-secondary-container text-on-secondary-container' : 'bg-surface-container'}`}>
               <button type="button" aria-pressed={starter || reserve} data-inset-focus onClick={() => toggle(p)} className="min-w-0 flex-1 rounded-md p-3">
-                <PlayerLine player={p} detail={[roleName(p.role), t('base {n}', { n: fmt(p.base) }), s?.games ? t('media {n}', { n: fmt(s.avg) }) : ''].filter(Boolean).join(' · ')}>
+                <PlayerLine player={p} detail={[roleName(p.role), s?.games ? t('media {n}', { n: fmt(s.avg) }) : ''].filter(Boolean).join(' · ')}>
                   {starter && <Check size={20} aria-hidden className="shrink-0 text-primary" />}
                   {reserve && <span className="shrink-0 text-label-medium">{t('Riserva')}</span>}
                   <span className="w-10 shrink-0 text-right text-title-medium tabular-nums" aria-label={t('{n} crediti', { n: fmt(p.price) })}>{fmt(p.price)}</span>
