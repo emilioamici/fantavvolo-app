@@ -46,7 +46,7 @@ function MatchDetail({ m }: { m: Match }) {
           <p className="text-body-medium">{whenText(m.at)}{m.place ? ` · ${m.place}` : ''}</p>
           <p className="text-body-medium text-on-surface-variant">{matchState(m, now)}</p>
         </div>
-        <MascotImg kind={locked ? matchMascot(m) : 'dig'} className="h-24 w-auto shrink-0" />
+        <MascotImg kind={hasResult(m) ? matchMascot(m) : live ? 'spike' : locked ? 'whistle' : 'dig'} className="h-24 w-auto shrink-0" />
       </div>
 
       {(admin || !locked) && (
@@ -101,7 +101,12 @@ function MatchDetail({ m }: { m: Match }) {
                 </li>
               ))}
             </ol>
-            {!ranking.length && <p className="text-body-medium text-on-surface-variant">{t('Nessuno aveva schierato una formazione.')}</p>}
+            {!ranking.length && (
+              <div className="flex items-center gap-3 rounded-md bg-surface-container p-3">
+                <MascotImg kind="sadF" className="h-16 w-auto shrink-0" />
+                <p className="text-body-medium text-on-surface-variant">{t('Nessuno aveva schierato una formazione.')}</p>
+              </div>
+            )}
           </section>
           {best.length > 0 && (
             <section>

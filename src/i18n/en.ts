@@ -490,4 +490,6 @@ export const EN: Record<string, string> = {
   "Togli {what}": "Remove {what}",
   "La classifica compare dopo la prima partita chiusa.": "The table appears after the first closed match.",
   "Inserisci i punteggi di {match} e chiudi la partita.": "Enter the scores for {match} and close the match.",
+  "La lega è ancora vuota: aggiungi i primi partecipanti.": "The league is still empty: add the first participants.",
+  "Sei ancora l’unico nella lega: invita gli altri per iniziare la sfida!": "You’re still the only one in the league: invite others to get the challenge started!",
 }
