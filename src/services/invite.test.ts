@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { clearInvite, consumeInviteFromUrl, inviteLink, pendingInvite } from './invite'
+import { clearInvite, consumeInviteFromUrl, inviteLink, inviteMessage, pendingInvite, whatsappLink } from './invite'
 
 const store = new Map<string, string>()
 let hash = ''
@@ -30,5 +30,11 @@ describe('link d\'invito', () => {
   it('il link contiene l\'ID del file', () => {
     vi.stubGlobal('import.meta', {})
     expect(inviteLink('ABCDEFGHIJK')).toMatch(/^https:\/\/utente\.github\.io\/.*#join=ABCDEFGHIJK$/)
+  })
+  it('il messaggio per WhatsApp ha lega, link e istruzioni, e arriva intero nell\'indirizzo', () => {
+    const text = inviteMessage('Amici & *Co*', 'ABCDEFGHIJK')
+    expect(text).toContain('*Amici & Co*'); expect(text).toContain(inviteLink('ABCDEFGHIJK')); expect(text).toMatch(/1\. .*\n2\. .*\n3\. /)
+    const url = new URL(whatsappLink(text))
+    expect(url.host).toBe('wa.me'); expect(url.searchParams.get('text')).toBe(text); expect(url.hash).toBe('')
   })
 })

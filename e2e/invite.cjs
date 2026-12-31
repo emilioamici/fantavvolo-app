@@ -87,6 +87,10 @@ run(async (b) => {
   await invite(a, 'bea@example.com, carlo@example.com')
   await a.getByText(/^Invito inviato a bea@example.com, carlo/).waitFor()
   await shot(a, 'invito-inviato')
+  const wa = a.getByRole('link', { name: 'Invita tramite WhatsApp' })
+  const chat = new URL(await wa.getAttribute('href'))
+  ok(chat.host === 'wa.me' && chat.searchParams.get('text').includes(`#join=${FILE}`) && chat.searchParams.get('text').includes('*Lega Prova*'), 'il messaggio per WhatsApp ha il link e il nome della lega')
+  await wa.scrollIntoViewIfNeeded(); await shot(a, 'invito-whatsapp')
 
   for (const [email, name] of [['bea@example.com', 'Bea'], ['carlo@example.com', 'Carlo']]) {
     const p = await as(email, `${name} Prova`)
