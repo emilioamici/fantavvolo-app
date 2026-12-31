@@ -12,6 +12,14 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '1.10.0', date: '2026-12-31',
+    title: { it: 'Handbook', en: 'Handbook' },
+    items: [
+      { it: 'Tocca il punto di domanda in alto per aprire l’handbook: spiega come si gioca, come si calcolano i punti e cosa fanno admin e gestori.', en: 'Tap the question mark at the top to open the handbook: it explains how to play, how points are worked out and what admins and managers do.' },
+      { it: 'Crediti, titolari, capitano, bonus e malus che leggi lì sono quelli della tua lega.', en: 'The credits, starters, captain, bonuses and penalties shown there are the ones in your league.' },
+    ],
+  },
+  {
     version: '1.9.0', date: '2026-12-31',
     title: { it: 'Admin e gestore lega', en: 'Admin and league manager' },
     items: [

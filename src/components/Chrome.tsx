@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from 'framer-motion'
-import { Bell, CalendarDays, Check, CircleAlert, ClipboardList, Cloud, CloudOff, House, Plus, RefreshCw, Settings, Shirt, Trophy, UserPlus, Users, X } from 'lucide-react'
+import { Bell, CalendarDays, Check, CircleAlert, CircleQuestionMark, ClipboardList, Cloud, CloudOff, House, Plus, RefreshCw, Settings, Shirt, Trophy, UserPlus, Users, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import type { TabId } from '../types'
@@ -11,6 +11,7 @@ import type { Notif } from '../lib/notifications'
 import { t } from '../i18n'
 import { ACCELERATE, SPATIAL, SPATIAL_FAST } from '../lib/motion'
 import { openSettingsAt } from '../lib/settingsSections'
+import { openHandbook } from './Handbook'
 import { EmptyState, Sheet } from './ui'
 
 /**
@@ -164,11 +165,17 @@ export function NotificationBell() {
   )
 }
 
+/** «?» in alto: apre l'handbook. */
+export function HelpButton() {
+  return <button type="button" className="icon-btn" onClick={openHandbook} aria-label={t('Come funziona l’app')} title={t('Come funziona l’app')}><CircleQuestionMark size={20} /></button>
+}
+
 /** Azioni in alto a destra su ogni schermata principale (come in Meal Duo e Money Duo). */
 export function HeaderActions() {
   const { tab } = useUi()
   return (
     <>
+      <HelpButton />
       <SyncButton />
       <NotificationBell />
       {tab !== 'settings' && <SettingsButton />}
