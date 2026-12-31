@@ -426,4 +426,8 @@ export const EN: Record<string, string> = {
   "Notifica di prova": "Test notification",
   "Scollegato da Drive: i dati restano salvati su questo dispositivo": "Disconnected from Drive: the data stays saved on this device",
   "Dati demo ripristinati": "Demo data restored",
+  "Mascotte": "Mascot",
+  "Ragazzo": "Boy",
+  "Ragazza": "Girl",
+  "Solo maglia": "Jersey only",
 }

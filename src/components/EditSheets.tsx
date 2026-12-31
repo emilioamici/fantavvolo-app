@@ -1,13 +1,14 @@
 import { Pencil, Trash2 } from 'lucide-react'
 import { useState } from 'react'
-import type { AutoRule, Member, Player, Role, Rule } from '../types'
+import type { AutoRule, Member, Player, PlayerMascot, Role, Rule } from '../types'
 import { ROLES, fmt, isAdmin, matchTitle, playerStats, publishedMatches, roleName, signed, squadResult } from '../lib/game'
 import { MEMBER_COLORS } from '../lib/demo'
 import { useApp } from '../store/AppContext'
 import { useUi } from '../store/UiContext'
 import { t } from '../i18n'
 import { askConfirm } from './Confirm'
-import { PlayerLine, breakdown } from './parts'
+import { MascotImg } from './Mascots'
+import { Jersey, breakdown } from './parts'
 import type { SheetProps } from './MatchSheets'
 import { autoLabel } from './RosterView'
 import { Avatar, Segmented, SelectField, Sheet, SheetSave, Stepper, TextField, Toggle } from './ui'
@@ -25,7 +26,15 @@ export function PlayerSheet({ open, id, onClose }: SheetProps) {
     <Sheet open={open && !!s} onClose={onClose} title={s?.player.name ?? ''}>
       {s && (
         <div className="space-y-4">
-          <PlayerLine player={s.player} detail={`${t('base {n}', { n: fmt(s.player.base) })} · ${t('{n} crediti', { n: fmt(s.player.price) })}`} />
+          <div className="flex items-center gap-3">
+            {s.player.mascot
+              ? <MascotImg kind={s.player.mascot === 'girl' ? 'bustF' : 'bust'} className="h-24 w-auto shrink-0" />
+              : <Jersey player={s.player} size={56} />}
+            <div className="min-w-0 flex-1">
+              <p className="text-title-medium">{roleName(s.player.role)}{s.player.number !== undefined ? ` · #${s.player.number}` : ''}</p>
+              <p className="text-body-medium text-on-surface-variant">{`${t('base {n}', { n: fmt(s.player.base) })} · ${t('{n} crediti', { n: fmt(s.player.price) })}`}</p>
+            </div>
+          </div>
           <dl className="grid grid-cols-3 gap-2 text-center">
             {[[t('Media'), s.games ? fmt(s.avg) : '–'], [t('Totale'), fmt(s.total)], [t('Partite'), String(s.games)]].map(([k, v]) => <div key={k} className="card flex flex-col-reverse p-3"><dt className="text-body-small text-on-surface-variant">{k}</dt><dd className="text-headline-small tabular-nums">{v}</dd></div>)}
           </dl>
@@ -52,11 +61,17 @@ function PlayerForm({ p, onClose }: { p?: Player; onClose: () => void }) {
   const [name, setName] = useState(p?.name ?? '')
   const [number, setNumber] = useState(p?.number?.toString() ?? '')
   const [role, setRole] = useState<Role>(p?.role ?? 'S')
+  const [mascot, setMascot] = useState<PlayerMascot | ''>(p?.mascot ?? '')
   const [base, setBase] = useState(p?.base ?? 6)
   const [price, setPrice] = useState(p?.price ?? 10)
   const n = parseInt(number, 10)
-  const save = (extra: Partial<Player> = {}) => { savePlayer({ id: p?.id, name: name.trim(), number: Number.isNaN(n) ? undefined : n, role, base, price, ...(p?.inactive ? { inactive: true } : {}), ...extra }); onClose() }
+  const save = (extra: Partial<Player> = {}) => { savePlayer({ id: p?.id, name: name.trim(), number: Number.isNaN(n) ? undefined : n, role, ...(mascot ? { mascot } : {}), base, price, ...(p?.inactive ? { inactive: true } : {}), ...extra }); onClose() }
   const hasPlayed = db.scores.some((s) => s.playerId === p?.id && s.played)
+  const mascotOpts: Array<{ id: PlayerMascot | ''; label: string }> = [
+    { id: 'boy', label: t('Ragazzo') },
+    { id: 'girl', label: t('Ragazza') },
+    { id: '', label: t('Solo maglia') },
+  ]
   return (
     <div className="space-y-4">
       <SheetSave label={t('Salva il giocatore')} disabled={!name.trim()} onClick={() => save()} />
@@ -64,6 +79,25 @@ function PlayerForm({ p, onClose }: { p?: Player; onClose: () => void }) {
       <div className="grid grid-cols-2 gap-3">
         <TextField label={t('Maglia')} inputMode="numeric" value={number} onChange={(e) => setNumber(e.target.value.replace(/\D/g, '').slice(0, 2))} />
         <SelectField label={t('Ruolo')} value={role} onChange={(e) => setRole(e.target.value as Role)}>{ROLES.map((r) => <option key={r} value={r}>{roleName(r)}</option>)}</SelectField>
+      </div>
+      <div>
+        <p className="mb-2 text-label-large text-on-surface-variant">{t('Mascotte')}</p>
+        <div role="radiogroup" aria-label={t('Mascotte')} className="grid grid-cols-3 gap-2">
+          {mascotOpts.map((o) => {
+            const on = mascot === o.id
+            return (
+              <button key={o.id || 'none'} type="button" role="radio" aria-checked={on} onClick={() => setMascot(o.id)}
+                className={`option flex-col !gap-1.5 !p-2.5 text-center ${on ? 'option-selected' : ''}`}>
+                {o.id ? (
+                  <MascotImg kind={o.id === 'girl' ? 'faceF' : 'face'} className="h-11 w-11 object-contain" />
+                ) : (
+                  <span className="inline-flex h-11 w-11 items-center justify-center rounded-md bg-primary-container text-title-medium font-bold text-on-primary-container">{Number.isNaN(n) ? role : n}</span>
+                )}
+                <span className="text-label-medium">{o.label}</span>
+              </button>
+            )
+          })}
+        </div>
       </div>
       <Row label={t('Punti base')}><Stepper label={t('Punti base')} value={base} text={fmt(base)} step={0.5} max={20} onChange={setBase} /></Row>
       <Row label={t('Costo in crediti')}><Stepper label={t('Costo in crediti')} value={price} onChange={setPrice} /></Row>

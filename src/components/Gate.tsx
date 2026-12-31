@@ -90,7 +90,7 @@ export function Gate({ reconnect = false }: { reconnect?: boolean }) {
   return (
     <div className="flex min-h-full flex-col justify-center px-1 py-10">
       <div className="mb-8 text-center">
-        <div className="mb-3 flex items-end justify-center gap-1"><MascotImg kind="runner" className="h-40 w-auto" /><MascotImg kind="runnerF" className="h-40 w-auto" /></div>
+        <div className="mb-3 flex items-end justify-center gap-1"><MascotImg kind="boy" className="h-40 w-auto" /><MascotImg kind="girl" className="h-40 w-auto" /></div>
         <h1 className="text-display-small">Fanta<span className="text-primary">vvolo</span></h1>
         <p className="mt-2 text-body-medium text-on-surface-variant">{t('Il fantacalcio della tua squadra di pallavolo, nel tuo Google Drive.')}</p>
       </div>
