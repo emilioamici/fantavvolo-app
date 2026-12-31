@@ -9,6 +9,7 @@ import { inviteLink } from '../services/invite'
 import { isAdmin } from '../lib/game'
 import { bridgeAvailable } from '../services/bridge'
 import { askConfirm } from './Confirm'
+import { MascotPair } from './Mascots'
 import { Avatar, Chip, TextField } from './ui'
 
 const validEmail = (s: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s.trim())
@@ -95,6 +96,16 @@ export function LeagueCard() {
 
       <div>
         <p className="section-label !mt-0">{t('Partecipanti')}</p>
+        {db.members.length <= 1 && (
+          <div className="mb-3 flex items-center gap-3 rounded-md bg-secondary-container p-3 text-on-secondary-container">
+            <MascotPair className="h-12" />
+            <p className="min-w-0 flex-1 text-body-small">
+              {db.members.length === 0
+                ? t('La lega è ancora vuota: aggiungi i primi partecipanti.')
+                : t('Sei ancora l’unico nella lega: invita gli altri per iniziare la sfida!')}
+            </p>
+          </div>
+        )}
         <ul className="divide-y divide-outline-variant">
           {db.members.map((m) => {
             const mine = me?.id === m.id

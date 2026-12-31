@@ -166,7 +166,12 @@ export function MemberSheet({ open, id, onClose }: SheetProps) {
               </li>
             ))}
           </ul>
-          {!rounds.length && <p className="text-body-medium text-on-surface-variant">{t('Non ha ancora giocato nessuna giornata.')}</p>}
+          {!rounds.length && (
+            <div className="flex items-center gap-3 rounded-md bg-surface-container p-3">
+              <MascotImg kind="dig" className="h-16 w-auto shrink-0" />
+              <p className="text-body-medium text-on-surface-variant">{t('Non ha ancora giocato nessuna giornata.')}</p>
+            </div>
+          )}
         </div>
       )}
     </Sheet>

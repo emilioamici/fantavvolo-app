@@ -60,7 +60,7 @@ export function Walkthrough({ first }: { first: boolean }) {
       ]} />,
     },
     {
-      id: 'league', title: t('Gioca con la squadra'), art: <MascotImg kind="bust" className="h-full w-auto" />,
+      id: 'league', title: t('Gioca con la squadra'), art: <MascotImg kind="notifF" className="h-full w-auto" />,
       body: <Points items={[
         [MailCheck, t('Ti hanno invitato? Accedi con l’account Google che ha ricevuto l’invito e trovi già la lega.')],
         [UserPlus, t('Organizzi tu? Crea la lega, aggiungi giocatori e partite, poi invita gli altri con la loro email Google.')],

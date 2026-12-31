@@ -58,7 +58,7 @@ export function HomeView() {
                 <p className="text-label-large text-on-surface-variant">{matchState(m, now)}</p>
                 <h2 className="text-title-large">{matchTitle(db, m)}</h2>
               </div>
-              <MascotImg kind="whistle" className="h-16 w-auto shrink-0" />
+              <MascotImg kind={isLive(m, now) ? 'spike' : 'whistle'} className="h-16 w-auto shrink-0" />
             </div>
             <div className="mt-3 flex flex-wrap gap-2">
               {admin && <ScoreButtons id={m.id} live={isLive(m, now)} />}
@@ -125,7 +125,10 @@ function Setup() {
   if (steps.every((s) => s.done)) return null
   return (
     <section className="card p-4">
-      <h2 className="text-title-medium">{t('Prepara la lega')}</h2>
+      <div className="flex items-center justify-between gap-3">
+        <h2 className="text-title-medium">{t('Prepara la lega')}</h2>
+        <MascotImg kind="coach" className="h-14 w-auto shrink-0" />
+      </div>
       <ul className="mt-2">
         {steps.map((s) => (
           <li key={s.label}>

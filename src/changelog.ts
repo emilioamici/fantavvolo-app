@@ -12,6 +12,14 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '1.7.0', date: '2026-12-31',
+    title: { it: 'Mascotte in ancora più contesti', en: 'Mascots in even more places' },
+    items: [
+      { it: 'Le mascotte ora compaiono anche quando la lega è vuota o sei ancora l’unico partecipante, nella preparazione della lega, nella Partita live e alla sua chiusura.', en: 'Mascots now also appear when the league is empty or you’re still the only participant, during league setup, in Live match and when it’s closed.' },
+      { it: 'Aggiunte anche agli inviti, alla ricerca della lega, alla sessione scaduta, alla sincronizzazione Drive, nella guida iniziale e negli stati vuoti di formazione e partecipanti.', en: 'Also added to invitations, league search, expired session, Drive sync, the getting started guide, and empty lineup and participant states.' },
+    ],
+  },
+  {
     version: '1.6.0', date: '2026-12-31',
     title: { it: 'Partita live e più admin', en: 'Live match and more admins' },
     items: [

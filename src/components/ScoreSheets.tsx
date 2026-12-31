@@ -10,7 +10,7 @@ import { t } from '../i18n'
 import { askConfirm } from './Confirm'
 import { MascotImg } from './Mascots'
 import type { SheetProps } from './MatchSheets'
-import { PlayerLine, breakdown } from './parts'
+import { PlayerLine, breakdown, matchMascot } from './parts'
 import { Sheet, Stepper, Toggle } from './ui'
 
 /** Ciò che serve a entrambi i fogli: giocatori in ordine di maglia, i loro punteggi e le regole da segnare a mano. */
@@ -28,7 +28,10 @@ function ClosedNotice({ m }: { m: Match }) {
   const { openSheet } = useUi()
   return (
     <div className="space-y-4">
-      <p className="notice">{t('La partita è stata chiusa: per correggerla va riaperta.')}</p>
+      <div className="flex items-center gap-3">
+        <MascotImg kind={matchMascot(m)} className="h-20 w-auto shrink-0" />
+        <p className="notice flex-1">{t('La partita è stata chiusa: per correggerla va riaperta.')}</p>
+      </div>
       <button type="button" className="btn btn-filled w-full" onClick={() => openSheet({ kind: 'match', id: m.id })}>{t('Vedi la giornata')}</button>
     </div>
   )
@@ -159,7 +162,10 @@ function LiveBoard({ m }: { m: Match }) {
 
   return (
     <div className="space-y-4">
-      <p className="flex items-center gap-2 text-body-medium text-on-surface-variant"><Radio size={18} aria-hidden className="shrink-0 text-error" />{matchTitle(db, m)}</p>
+      <div className="flex items-center gap-3">
+        <p className="flex min-w-0 flex-1 items-center gap-2 text-body-medium text-on-surface-variant"><Radio size={18} aria-hidden className="shrink-0 text-error" />{matchTitle(db, m)}</p>
+        <MascotImg kind="spike" className="h-14 w-auto shrink-0" />
+      </div>
       {mode === 'drive' && ['offline', 'auth', 'error'].includes(status) && <p className="notice" role="status">{statusMessage}</p>}
 
       <section aria-label={t('Giocatori')}>
