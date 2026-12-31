@@ -133,6 +133,8 @@ interface Ctx {
   joinLeague: (fileId: string | null, usePicker: boolean, bridged?: boolean) => Promise<void>
   /** Invita un account Google: accesso al database su Drive + email con il link d'invito; aggiunge il membro. */
   shareWith: (email: string, name?: string) => Promise<void>
+  /** Dopo gli inviti: chi è invitato trova la lega accedendo, senza link. false se il server non ha risposto (da riprovare). */
+  openToInvited: () => Promise<boolean>
   disconnect: () => void
   resetDemo: () => void
   /** L'utente ha scelto di provare l'app in demo senza accedere (pagina iniziale superata). */
@@ -155,6 +157,9 @@ const newMember = (m: Partial<Member>, n: number): Member => {
   const name = m.name?.trim() || t('Nuovo')
   return { id: uid('m'), color: MEMBER_COLORS[n % MEMBER_COLORS.length], ...m, name, squad: m.squad?.trim() || t('Squadra di {name}', { name }), updatedAt: Date.now() }
 }
+
+/** Quando la lega è stata registrata sul ponte l'ultima volta (senza questa chiave si registra al prossimo sync). */
+const bridgeRegKey = (fileId: string) => `fantavvolo:bridgeReg:${fileId}`
 
 export function AppProvider({ children }: { children: ReactNode }) {
   const [db, setDbState] = useState<AppDatabase>(() => load<AppDatabase | null>(K.db, null) ?? createDemoDb())
@@ -360,7 +365,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     const fid = meta.fileId
     if (meta.mode !== 'drive' || !fid || status !== 'idle' || drive.isBridged(fid)) return
-    const key = `fantavvolo:bridgeReg:${fid}`
+    const key = bridgeRegKey(fid)
     let last = 0
     try { last = Number(localStorage.getItem(key)) || 0 } catch { /* noop */ }
     if (Date.now() - last < 3 * 24 * 3600 * 1000) return
@@ -572,15 +577,24 @@ export function AppProvider({ children }: { children: ReactNode }) {
     if (!drive.hasValidToken()) await drive.signIn(configRef.current.clientId, true)
     const addr = email.trim()
     // nell'email di Drive c'è il link dell'app: chi lo apre e accede con Google entra in lega con un tocco
-    await drive.shareFile(id, addr, t('Ti invito nella lega «{name}» su Fantavvolo. Apri questo link e accedi con questo account Google per entrare: {link}', { name: dbRef.current.leagueName, link: inviteLink(id) }))
-    // si aggiorna subito l'elenco degli invitati sul ponte del Worker (altrimenti ogni 3 giorni): la lega si trova anche accedendo senza il link
-    const tk = drive.currentToken()
-    if (tk) void registerLeague(id, tk)
+    await drive.shareFile(id, addr, t('Ti invito nella lega «{name}» su Fantavvolo. Accedi con questo account Google e la trovi già lì: {link}', { name: dbRef.current.leagueName, link: inviteLink(id) }))
+    try { localStorage.removeItem(bridgeRegKey(id)) } catch { /* noop */ } // l'elenco sul ponte è da aggiornare: se openToInvited non riesce ci pensa il prossimo sync
     // il profilo c'è già quando la persona accede: la riconosce dall'email
     if (!dbRef.current.members.some((m) => m.email?.toLowerCase() === addr.toLowerCase())) {
       upsertMember({ name: name?.trim() || addr[0].toUpperCase() + addr.slice(1).split('@')[0], email: addr })
     }
     notify(t('Invito inviato a {email}', { email: addr }))
+  }
+
+  const openToInvited: Ctx['openToInvited'] = async () => {
+    const id = metaRef.current.fileId
+    if (!id) return true
+    await runSync() // prima i profili su Drive: chi accede subito si riconosce e non viene aggiunto due volte
+    const tk = drive.currentToken()
+    if (!tk) return false
+    const ok = await registerLeague(id, tk)
+    if (ok) { try { localStorage.setItem(bridgeRegKey(id), String(Date.now())) } catch { /* noop */ } }
+    return ok !== false
   }
 
   /* ---------- notifiche di questo dispositivo ---------- */
@@ -650,7 +664,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     enableNotifications, disableNotifications, sendTestPush,
     upsertMember, deleteMember, savePlayer, removePlayer, saveRule, deleteRule, saveMatch, deleteMatch, publishMatch, reopenMatch, saveScore, saveLineup, updateSettings,
     demoSkipped, setDemoSkipped, offlineSkipped, setOfflineSkipped,
-    syncNow, connect, reconnect, createLeague, joinLeague, shareWith, disconnect, resetDemo,
+    syncNow, connect, reconnect, createLeague, joinLeague, shareWith, openToInvited, disconnect, resetDemo,
   }
   return <AppCtx.Provider value={value}>{children}</AppCtx.Provider>
 }

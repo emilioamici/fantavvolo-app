@@ -44,6 +44,11 @@ jobs:
       - run: npm install --no-save playwright@1.63.0
       - run: npx playwright install --with-deps chromium
       - run: npm run build
+      # la stessa app collegata al Worker (simulato dallo script): serve a e2e/invite
+      - run: npx vite build --outDir dist-ponte
+        env:
+          VITE_GOOGLE_CLIENT_ID: cid
+          VITE_PUSH_URL: https://worker.test
       - name: Avvia il sito
         run: |
           npx vite preview --port 4173 > preview.log 2>&1 &
@@ -59,6 +64,15 @@ jobs:
             echo "::endgroup::"
           done
           exit $fail
+      # Vite ammette un solo server di anteprima alla volta: si ferma quello di prima
+      - name: Esegui l'e2e degli inviti (app collegata al Worker)
+        if: ${{ !cancelled() }}
+        run: |
+          pkill -f 'vite preview' || true
+          sleep 1
+          npx vite preview --outDir dist-ponte --port 4174 > preview-ponte.log 2>&1 &
+          for i in $(seq 1 30); do curl -fs http://localhost:4174/ > /dev/null && break; sleep 1; done
+          E2E_URL=http://localhost:4174/ node e2e/invite.cjs e2e-screenshots || { cat preview-ponte.log; exit 1; }
       - name: Screenshot degli e2e
         if: always()
         uses: actions/upload-artifact@v7
