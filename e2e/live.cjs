@@ -1,4 +1,4 @@
-// E2E: «Partita live» su un Drive simulato: l'admin ne nomina un'altra, segnano insieme e chiudono la partita.
+// E2E: «Partita live» su un Drive simulato: l'admin nomina una gestore lega, segnano insieme e l'admin chiude la partita.
 const { URL: APP, ok, open, run, ready, tab, shot } = require('./helpers.cjs')
 const { FILE, drive, user, sync } = require('./fakeDrive.cjs')
 const MATCH = 'g-live'
@@ -22,16 +22,19 @@ run(async (b) => {
     return { page, errors }
   }
   const { page: ada, errors: e1 } = await enter('ada@example.com', 'Ada'); const { page: bea, errors: e2 } = await enter('bea@example.com', 'Bea')
-  ok(await bea.getByRole('button', { name: 'Partita live' }).count() === 0, 'chi non è admin non può segnare')
+  ok(await bea.getByRole('button', { name: 'Partita live' }).count() === 0, 'chi non ha un ruolo non può segnare')
 
   await ada.getByRole('button', { name: 'Impostazioni' }).filter({ visible: true }).first().click()
   await ada.getByRole('button', { name: /^Lega e partecipanti/ }).click()
   const row = ada.getByRole('listitem').filter({ hasText: 'Muro di Gomma' })
-  await row.getByRole('button', { name: 'Nomina admin' }).waitFor(); await ada.waitForTimeout(400); await shot(ada, 'nomina-admin')
-  await row.getByRole('button', { name: 'Nomina admin' }).click()
-  await ada.getByRole('alertdialog').getByRole('button', { name: 'Nomina admin' }).click()
+  await row.getByRole('button', { name: 'Dai un ruolo' }).click()
+  await ada.getByRole('radio', { name: /^Gestore lega/ }).click(); await ada.waitForTimeout(400); await shot(ada, 'ruolo')
+  await ada.getByRole('button', { name: 'Salva' }).click()
   await ada.waitForTimeout(1500); await sync(bea)
-  ok(drive.db.members[1].admin === true, 'l’admin ne nomina un’altra')
+  ok(drive.db.members[1].manager === true && !drive.db.members[1].admin, 'l’admin nomina una gestore lega')
+  await tab(bea, 'Partite').click()
+  ok(await bea.getByRole('button', { name: 'Partita', exact: true }).count() === 0, 'la gestore non aggiunge partite')
+  await tab(bea, 'Home').click()
 
   await tab(ada, 'Home').click()
   await ada.waitForTimeout(400); await shot(ada, 'home-in-corso')
@@ -41,12 +44,15 @@ run(async (b) => {
   await Promise.all([ada, bea].map((p) => p.getByRole('button', { name: /^Ace \+3/ }).click()))
   await bea.getByRole('button', { name: /^Battuta sbagliata/ }).click()
   const tile = (p) => p.getByRole('button', { name: /^Tommaso Riva, 11$/ }) // base 6, due ace +6, battuta −1
-  await Promise.all([ada, bea].map((p) => tile(p).waitFor({ timeout: 25000 }).then(() => true, () => false))).then((r) => ok(r.every(Boolean), 'i tocchi contemporanei di due admin si sommano su entrambi i telefoni'))
+  await Promise.all([ada, bea].map((p) => tile(p).waitFor({ timeout: 25000 }).then(() => true, () => false))).then((r) => ok(r.every(Boolean), 'i tocchi contemporanei di admin e gestore si sommano su entrambi i telefoni'))
   await shot(ada, 'partita-live')
   await ada.getByRole('dialog').getByText('Ultimi inserimenti').scrollIntoViewIfNeeded(); await ada.waitForTimeout(300); await shot(ada, 'partita-live-ultimi')
 
   await ada.getByRole('button', { name: 'Togli l’ultimo' }).click()
   ok(await bea.getByRole('button', { name: /^Tommaso Riva, 12$/ }).waitFor({ timeout: 25000 }).then(() => true, () => false), 'un tocco tolto da una sparisce anche all’altra')
+
+  ok(await bea.getByText(/un admin chiude la partita/).count() === 1 && await bea.getByRole('button', { name: 'Chiudi la partita' }).count() === 0, 'la gestore non può chiudere la partita')
+  await shot(bea, 'live-gestore')
 
   // Bea non manda più nulla; Ada mette il risultato e chiude
   const close = ada.getByRole('button', { name: 'Chiudi la partita' })

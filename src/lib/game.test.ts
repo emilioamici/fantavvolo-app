@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { AppDatabase, Lineup, Match, Player, Score } from '../types'
 import { createDemoDb, createEmptyDb } from './demo'
-import { addEvent, closeProblem, draftProblems, effectiveLineup, eventCount, isLive, matchFeed, matchPoints, openMatches, pairId, playerPoints, playerStats, removeEvent, squadResult, standings } from './game'
+import { addEvent, canScore, closeProblem, draftProblems, effectiveLineup, eventCount, isAdmin, isLive, matchFeed, matchPoints, openMatches, pairId, playerPoints, playerStats, removeEvent, roleOf, rolePatch, squadResult, standings } from './game'
 import { MATCH_GROUPS, MEMBER_GROUPS, SCORE_GROUPS, mergeDb, parseDb, sameContent, touch } from './merge'
 import { buildReminders, changeEvents, diffNotifications, pushTargets } from './notifications'
 
@@ -155,6 +155,14 @@ describe('partita live', () => {
     const d = league()
     const member = (patch: Partial<AppDatabase['members'][0]>, now: number) => ({ ...d, members: d.members.map((x) => (x.id === 'm2' ? touch(x, patch, MEMBER_GROUPS, now) : x)) })
     expect(mergeDb(member({ admin: true }, 10), member({ name: 'Bea B.', admin: undefined }, 20)).members[1]).toMatchObject({ admin: true, name: 'Bea B.' })
+  })
+  it('il gestore segna ma non è admin; cambiare ruolo toglie quello di prima, anche unendo una copia vecchia', () => {
+    const d = league()
+    const as = (r: 'admin' | 'manager' | 'player', now: number) => ({ ...d, members: d.members.map((x) => (x.id === 'm2' ? touch(x, rolePatch(r), MEMBER_GROUPS, now) : x)) })
+    const m = as('manager', 10).members[1]
+    expect([canScore(m), isAdmin(m), canScore(d.members[1]), canScore(d.members[0])]).toEqual([true, false, false, true])
+    expect(roleOf(mergeDb(as('admin', 10), as('manager', 20)).members[1])).toBe('manager')
+    expect(buildReminders({ ...d, matches: [match('g', T)] }, m, 3, T - 48 * H).find((r) => r.kind === 'todo')?.body).toBe('Inserisci i punteggi di Noi – Loro.')
   })
   it('è in corso dall’inizio finché non si chiude; si chiude solo con risultato e giocatori', () => {
     const d = live(); const m = d.matches[0]

@@ -20,6 +20,8 @@ export interface Member {
   email?: string
   /** admin della lega: gestisce rosa, bonus e malus, partite, punteggi e impostazioni della lega */
   admin?: boolean
+  /** gestore lega: segna solo risultati, bonus e malus (chi è admin fa già tutto) */
+  manager?: boolean
   notify?: Partial<NotifyPrefs>
   stamps?: Stamps
   updatedAt: number

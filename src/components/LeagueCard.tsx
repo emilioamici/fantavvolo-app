@@ -1,4 +1,4 @@
-import { Check, Crown, ExternalLink, FolderOpen, Mail, Pencil, Plus, Share2, UserPlus } from 'lucide-react'
+import { Check, ClipboardList, Crown, ExternalLink, FolderOpen, Mail, Pencil, Plus, Share2, UserPlus } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import * as drive from '../services/googleDriveService'
 import { t } from '../i18n'
@@ -6,9 +6,8 @@ import { tb } from '../i18n/rich'
 import { useApp } from '../store/AppContext'
 import { useUi } from '../store/UiContext'
 import { inviteLink, inviteMessage, whatsappLink } from '../services/invite'
-import { isAdmin } from '../lib/game'
+import { isAdmin, roleOf } from '../lib/game'
 import { bridgeAvailable } from '../services/bridge'
-import { askConfirm } from './Confirm'
 import { MascotPair } from './Mascots'
 import { WhatsappFilled } from './BrandIcons'
 import { Avatar, Chip, TextField } from './ui'
@@ -74,9 +73,6 @@ export function LeagueCard() {
       setBusy(false)
     }
   }
-  const nominate = async (id: string, who: string) => {
-    if (await askConfirm({ title: t('Nominare admin {name}?', { name: who }), text: t('Potrà inserire risultati, bonus e malus, usare la Partita live, chiudere le partite e gestire rosa e regole. Puoi toglierlo quando vuoi dalla matita.'), confirm: t('Nomina admin') })) app.upsertMember({ id, admin: true })
-  }
   const shareLink = async () => {
     if (!fileId) return
     const text = t('Gioca con noi al Fantavvolo «{name}»: apri il link e accedi con l’account Google a cui è arrivato l’invito.', { name: db.leagueName })
@@ -118,9 +114,10 @@ export function LeagueCard() {
                   <p className="flex flex-wrap items-center gap-x-2 text-body-small text-on-surface-variant">
                     <span className="truncate">{m.squad}</span>
                     {m.admin && <span className="flex items-center gap-0.5 font-medium text-tertiary"><Crown size={12} />{t('Admin')}</span>}
+                    {roleOf(m) === 'manager' && <span className="flex items-center gap-0.5 font-medium text-secondary"><ClipboardList size={12} />{t('Gestore lega')}</span>}
                     {mine && <span className="font-medium text-primary">{t('Tu')}</span>}
                   </p>
-                  {admin && !mine && !m.admin && <Chip className="mt-1" icon={<Crown size={18} />} onClick={() => void nominate(m.id, m.name)}>{t('Nomina admin')}</Chip>}
+                  {admin && !mine && roleOf(m) === 'player' && <Chip className="mt-1" icon={<Crown size={18} />} onClick={() => openSheet({ kind: 'memberEdit', id: m.id })}>{t('Dai un ruolo')}</Chip>}
                 </div>
                 {!mine && !m.email && (!inDrive || !me) && <Chip onClick={() => app.setMeId(m.id)}>{t('Sono io')}</Chip>}
                 {(admin || mine) && <button className="icon-btn" onClick={() => openSheet({ kind: 'memberEdit', id: m.id })} aria-label={t('Modifica {name}', { name: m.name })}><Pencil size={18} /></button>}

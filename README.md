@@ -11,10 +11,10 @@ Web app **PWA mobile-first**; il database è **un file JSON su Google Drive**, c
 1. Chi **organizza** inserisce la rosa (punti base e costo di ogni giocatore), i bonus e malus e le partite.
 2. Ogni partecipante schiera i titolari entro il budget, sceglie un **capitano** (punti moltiplicati) e una **riserva**.
 3. All'inizio della partita (o all'orario scelto) le formazioni si chiudono e diventano visibili a tutti.
-4. Gli admin segnano risultato, bonus e malus: dal vivo con **Partita live**, anche in più persone insieme, oppure dopo.
+4. Admin e gestori della lega segnano risultato, bonus e malus: dal vivo con **Partita live**, anche in più persone insieme, oppure dopo.
 5. Alla fine, o in un momento successivo, un admin **chiude la partita**: i punti vanno alle squadre in base a chi hanno schierato ed entrano in classifica.
 
-Chi crea la lega è admin e può nominarne altri in *Impostazioni → Lega e partecipanti*.
+Chi crea la lega è **admin** e in *Impostazioni → Lega e partecipanti* può dare un ruolo agli altri: un altro admin fa tutto, un **gestore lega** inserisce solo risultati, bonus e malus.
 
 **Punti di un giocatore** = punti base + bonus − malus, solo se è sceso in campo.
 **Punti della fantasquadra** = somma dei titolari, con il capitano moltiplicato (anche se i suoi punti sono negativi).
