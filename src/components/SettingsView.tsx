@@ -17,11 +17,11 @@ import { openWhatsNew } from './WhatsNew'
 import { APP_VERSION } from '../changelog'
 import { GameCard } from './GameCard'
 import { ABOUT, aboutLinks, privacyUrl, type AboutLinkId } from '../lib/about'
-import { InstagramOutline, LinkedinFilled } from './BrandIcons'
+import { GithubFilled, LinkedinFilled } from './BrandIcons'
 import { Accordion, PageHeader, TextField } from './ui'
 import { askConfirm } from './Confirm'
 
-const ABOUT_ICONS: Record<AboutLinkId, typeof LinkedinFilled> = { linkedin: LinkedinFilled, instagram: InstagramOutline }
+const ABOUT_ICONS: Record<AboutLinkId, typeof LinkedinFilled> = { linkedin: LinkedinFilled, github: GithubFilled }
 
 async function run(fn: () => Promise<unknown>, setBusy: (b: boolean) => void, notify: (m: string) => void) {
   setBusy(true)

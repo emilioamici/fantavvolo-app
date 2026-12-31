@@ -12,6 +12,13 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '1.1.1', date: '2026-12-31',
+    title: { it: 'LinkedIn e GitHub nelle info', en: 'LinkedIn and GitHub in the app info' },
+    items: [
+      { it: 'In Impostazioni → Info sull’app trovi i link a LinkedIn e GitHub di chi ha creato l’app; GitHub prende il posto di Instagram.', en: 'Settings → About the app now links to the creator’s LinkedIn and GitHub; GitHub replaces Instagram.' },
+    ],
+  },
+  {
     version: '1.1.0', date: '2026-12-31',
     title: { it: 'Mascotte della pallavolo', en: 'Volleyball mascots' },
     items: [
