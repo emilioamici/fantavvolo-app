@@ -12,6 +12,16 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '1.6.0', date: '2026-12-31',
+    title: { it: 'Partita live e più admin', en: 'Live match and more admins' },
+    items: [
+      { it: 'Partita live: durante la partita gli admin toccano un giocatore e il bonus o malus da assegnargli. L’ultimo tocco si toglie subito, e tutti vedono i punti provvisori.', en: 'Live match: during the match, admins tap a player and the bonus or penalty to give them. The last tap can be undone right away, and everyone sees the provisional points.' },
+      { it: 'Più admin possono segnare insieme, anche sullo stesso giocatore, senza cancellarsi a vicenda.', en: 'Several admins can score together, even on the same player, without overwriting each other.' },
+      { it: 'In Impostazioni → Lega e partecipanti un admin può nominarne altri con «Nomina admin».', en: 'In Settings → League and participants, an admin can appoint others with “Make admin”.' },
+      { it: '«Pubblica la giornata» ora è «Chiudi la partita»: alla fine, o quando vuoi, i punti vanno alle squadre in base a chi hanno schierato.', en: '“Publish the round” is now “Close the match”: at the end, or whenever you like, points go to the teams based on who they picked.' },
+    ],
+  },
+  {
     version: '1.3.0', date: '2026-12-31',
     title: { it: 'Scegli la tua lega', en: 'Choose your league' },
     items: [

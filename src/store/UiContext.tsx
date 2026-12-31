@@ -3,7 +3,7 @@ import type { TabId } from '../types'
 
 /** Il foglio aperto (uno alla volta); senza `id` è un elemento nuovo. */
 export type SheetState =
-  | { kind: 'match' | 'matchEdit' | 'scores' | 'playerEdit' | 'player' | 'ruleEdit' | 'member' | 'memberEdit'; id?: string }
+  | { kind: 'match' | 'matchEdit' | 'scores' | 'live' | 'playerEdit' | 'player' | 'ruleEdit' | 'member' | 'memberEdit'; id?: string }
   | null
 
 interface UiCtx {

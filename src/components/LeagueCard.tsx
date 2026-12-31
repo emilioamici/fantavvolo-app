@@ -8,6 +8,7 @@ import { useUi } from '../store/UiContext'
 import { inviteLink } from '../services/invite'
 import { isAdmin } from '../lib/game'
 import { bridgeAvailable } from '../services/bridge'
+import { askConfirm } from './Confirm'
 import { Avatar, Chip, TextField } from './ui'
 
 const validEmail = (s: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s.trim())
@@ -71,6 +72,9 @@ export function LeagueCard() {
       setBusy(false)
     }
   }
+  const nominate = async (id: string, who: string) => {
+    if (await askConfirm({ title: t('Nominare admin {name}?', { name: who }), text: t('Potrà inserire risultati, bonus e malus, usare la Partita live, chiudere le partite e gestire rosa e regole. Puoi toglierlo quando vuoi dalla matita.'), confirm: t('Nomina admin') })) app.upsertMember({ id, admin: true })
+  }
   const shareLink = async () => {
     if (!fileId) return
     const text = t('Gioca con noi al Fantavvolo «{name}»: apri il link e accedi con l’account Google a cui è arrivato l’invito.', { name: db.leagueName })
@@ -101,9 +105,10 @@ export function LeagueCard() {
                   <p className="truncate font-medium">{m.name}</p>
                   <p className="flex flex-wrap items-center gap-x-2 text-body-small text-on-surface-variant">
                     <span className="truncate">{m.squad}</span>
-                    {m.admin && <span className="flex items-center gap-0.5 font-medium text-tertiary"><Crown size={12} />{t('Organizza')}</span>}
+                    {m.admin && <span className="flex items-center gap-0.5 font-medium text-tertiary"><Crown size={12} />{t('Admin')}</span>}
                     {mine && <span className="font-medium text-primary">{t('Tu')}</span>}
                   </p>
+                  {admin && !mine && !m.admin && <Chip className="mt-1" icon={<Crown size={18} />} onClick={() => void nominate(m.id, m.name)}>{t('Nomina admin')}</Chip>}
                 </div>
                 {!mine && !m.email && (!inDrive || !me) && <Chip onClick={() => app.setMeId(m.id)}>{t('Sono io')}</Chip>}
                 {(admin || mine) && <button className="icon-btn" onClick={() => openSheet({ kind: 'memberEdit', id: m.id })} aria-label={t('Modifica {name}', { name: m.name })}><Pencil size={18} /></button>}

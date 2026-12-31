@@ -1,4 +1,4 @@
-// E2E: una giornata intera nella demo: formazione, partita già giocata, punteggi, pubblicazione, classifica.
+// E2E: una giornata intera nella demo: formazione, partita già giocata, punteggi, chiusura, classifica.
 const { ok, open, run, ready, tab, shot } = require('./helpers.cjs')
 const local = (ms) => { const d = new Date(ms - new Date().getTimezoneOffset() * 60000); return d.toISOString().slice(0, 16) }
 
@@ -27,9 +27,9 @@ run(async (b) => {
   await p.waitForTimeout(400); await shot(p, 'partita-nuova')
   await p.getByRole('button', { name: 'Salva' }).click()
   await p.getByRole('button', { name: /Prova Volley/ }).click()
-  await p.getByRole('button', { name: 'Inserisci i punteggi' }).click()
-  const publish = p.getByRole('button', { name: 'Pubblica la giornata' })
-  ok(await publish.isDisabled(), 'senza risultato non si pubblica')
+  await p.getByRole('button', { name: 'Punteggi e chiusura' }).click()
+  const publish = p.getByRole('button', { name: 'Chiudi la partita' })
+  ok(await publish.isDisabled(), 'senza risultato non si chiude')
   for (let i = 0; i < 3; i++) await p.getByRole('button', { name: 'Più: Avvolo Volley' }).click()
   await p.getByRole('button', { name: 'Tutti', exact: true }).click()
   await p.getByRole('button', { name: /^Tommaso Riva/ }).click()
@@ -39,11 +39,11 @@ run(async (b) => {
   ok(/14/.test(await p.getByRole('button', { name: /^Tommaso Riva/ }).innerText()), 'punti del giocatore: 6 + 6 − 1 + 2 + 1 = 14')
   await p.waitForTimeout(300); await shot(p, 'punteggi')
   await publish.click()
-  await p.getByRole('alertdialog').getByRole('button', { name: 'Pubblica' }).click()
+  await p.getByRole('alertdialog').getByRole('button', { name: 'Chiudi la partita' }).click()
   await p.getByText('Classifica della giornata').waitFor()
   await p.waitForTimeout(400); await shot(p, 'giornata')
   d = await db()
-  ok(!!d.matches.find((m) => m.opponent === 'Prova Volley').publishedAt, 'la giornata è pubblicata')
+  ok(!!d.matches.find((m) => m.opponent === 'Prova Volley').publishedAt, 'la partita è chiusa')
   await p.getByRole('dialog').getByRole('button', { name: 'Chiudi' }).click()
   await tab(p, 'Classifica').click()
   await p.getByText('Dopo 5 giornate').waitFor(); ok(true, 'la classifica conta la nuova giornata')

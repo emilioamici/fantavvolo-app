@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import type { AppDatabase, Lineup, Match, Player, Score } from '../types'
 import { createDemoDb, createEmptyDb } from './demo'
-import { draftProblems, effectiveLineup, matchPoints, openMatches, pairId, playerPoints, playerStats, squadResult, standings } from './game'
-import { mergeDb, parseDb, sameContent } from './merge'
+import { addEvent, closeProblem, draftProblems, effectiveLineup, eventCount, isLive, matchFeed, matchPoints, openMatches, pairId, playerPoints, playerStats, removeEvent, squadResult, standings } from './game'
+import { MATCH_GROUPS, MEMBER_GROUPS, SCORE_GROUPS, mergeDb, parseDb, sameContent, touch } from './merge'
 import { buildReminders, changeEvents, diffNotifications, pushTargets } from './notifications'
 
 const H = 3_600_000
@@ -56,7 +56,7 @@ describe('punti della fantasquadra', () => {
     expect(effectiveLineup(d, 'm1', d.matches[1])).toMatchObject({ inherited: false })
     expect(effectiveLineup(d, 'm2', d.matches[0])).toBeNull()
   })
-  it('una giornata pubblicata tiene le sue regole anche se poi cambiano', () => {
+  it('una partita chiusa tiene le sue regole anche se poi cambiano', () => {
     const d = league(); d.matches = [match('g', T, { publishedAt: T + 1, frozen: { rules: d.rules, captain: 2 } })]; d.scores = [score('g', 'a', { events: { ace: 1 } })]; d.lineups = [lineup('g', 'm1', ['a', 'b'], 'a')]
     d.rules = d.rules.map((r) => ({ ...r, points: 100 })); d.settings.captain = 3
     expect(matchPoints(d, d.matches[0]).get('a')?.total).toBe(9)
@@ -79,7 +79,7 @@ describe('formazione', () => {
 })
 
 describe('classifica', () => {
-  it('conta solo le giornate pubblicate e dà lo stesso posto a pari merito', () => {
+  it('conta solo le partite chiuse e dà lo stesso posto a pari merito', () => {
     const d = league(); d.matches = [match('g', T)]; d.scores = [score('g', 'a')]; d.lineups = [lineup('g', 'm1', ['a'], 'a')]
     expect(standings(d).map((s) => [s.total, s.rank])).toEqual([[0, 1], [0, 1]])
   })
@@ -110,6 +110,59 @@ describe('unione dei dati', () => {
     expect(gone.matches).toEqual([]); expect(gone.scores).toEqual([])
   })
   it('rifiuta un file che non è della lega', () => { expect(() => parseDb({ members: [], rooms: [] })).toThrow() })
+})
+
+describe('partita live', () => {
+  const live = () => { const d = league(); d.matches = [match('g', T)]; d.scores = [score('g', 'a', { events: { ace: 1 } })]; return d }
+  const edit = (d: AppDatabase, change: (s: Score) => Partial<Score>, now: number): AppDatabase => ({ ...d, scores: d.scores.map((s) => touch(s, change(s), SCORE_GROUPS, now)) })
+  const editMatch = (d: AppDatabase, patch: Partial<Match>, now: number): AppDatabase => ({ ...d, matches: d.matches.map((m) => touch(m, patch, MATCH_GROUPS, now)) })
+
+  it('due admin segnano lo stesso giocatore nello stesso momento: contano entrambi, in qualunque ordine', () => {
+    const d = live()
+    const a = edit(d, (s) => addEvent(s, 'ace', 'm1', 10), 10), b = edit(d, (s) => addEvent(s, 'ace', 'm2', 10), 11)
+    const m = mergeDb(a, b)
+    expect(eventCount(m.scores[0], 'ace')).toBe(3)
+    expect(sameContent(m, mergeDb(b, a))).toBe(true)
+    expect(sameContent(m, mergeDb(m, a))).toBe(true)
+    expect(playerPoints(m.scores[0], m.matches[0], m.rules)?.total).toBe(15)
+  })
+  it('un tocco tolto non torna dal dispositivo che non lo sa ancora', () => {
+    const a = edit(live(), (s) => addEvent(s, 'err', 'm1', 10), 10)
+    const b = edit(a, (s) => removeEvent(s, 'err'), 20)
+    const late = edit(a, (s) => addEvent(s, 'ace', 'm2', 30), 30)
+    const m = mergeDb(late, b)
+    expect([eventCount(m.scores[0], 'err'), eventCount(m.scores[0], 'ace')]).toEqual([0, 2])
+    expect(matchFeed(m, m.matches[0]).map((x) => [x.rule.id, x.by])).toEqual([['ace', 'm2']])
+  })
+  it('si tolgono anche i bonus segnati prima del registro, mai sotto zero', () => {
+    let s = live().scores[0]
+    for (let i = 0; i < 2; i++) s = { ...s, ...removeEvent(s, 'ace') }
+    expect(eventCount(s, 'ace')).toBe(0)
+  })
+  it('punti base ritoccati da uno e bonus segnato dall’altro restano entrambi', () => {
+    const d = live()
+    const m = mergeDb(edit(d, () => ({ base: 7 }), 10), edit(d, (s) => addEvent(s, 'ace', 'm2', 11), 11))
+    expect(m.scores[0].base).toBe(7); expect(eventCount(m.scores[0], 'ace')).toBe(2)
+  })
+  it('chi segna il risultato con dati vecchi non riapre la partita chiusa da un altro', () => {
+    const d = editMatch(live(), { us: 3, them: 0 }, 5)
+    const closed = editMatch(d, { publishedAt: 10, frozen: { rules: d.rules, captain: 2 } }, 10)
+    const m = mergeDb(editMatch(d, { us: 3, them: 1 }, 20), closed).matches[0]
+    expect(m).toMatchObject({ publishedAt: 10, them: 1 })
+    expect(mergeDb({ ...d, matches: [m] }, editMatch({ ...d, matches: [m] }, { publishedAt: null, frozen: null }, 30)).matches[0].publishedAt).toBeNull()
+  })
+  it('la nomina ad admin resta anche se intanto la persona cambia il suo nome', () => {
+    const d = league()
+    const member = (patch: Partial<AppDatabase['members'][0]>, now: number) => ({ ...d, members: d.members.map((x) => (x.id === 'm2' ? touch(x, patch, MEMBER_GROUPS, now) : x)) })
+    expect(mergeDb(member({ admin: true }, 10), member({ name: 'Bea B.', admin: undefined }, 20)).members[1]).toMatchObject({ admin: true, name: 'Bea B.' })
+  })
+  it('è in corso dall’inizio finché non si chiude; si chiude solo con risultato e giocatori', () => {
+    const d = live(); const m = d.matches[0]
+    expect([isLive(m, T - 1), isLive(m, T), isLive(m, T + 4 * H), isLive({ ...m, publishedAt: T }, T)]).toEqual([false, true, false, false])
+    expect(closeProblem(d, m)).toBe('Prima inserisci il risultato.')
+    expect(closeProblem(d, { ...m, us: 3, them: 1 })).toBeNull()
+    expect(closeProblem({ ...d, scores: [] }, { ...m, us: 3, them: 1 })).toBe('Prima indica chi ha giocato.')
+  })
 })
 
 describe('notifiche', () => {

@@ -1,5 +1,5 @@
-import { ArrowRight, CalendarPlus, Check, ClipboardList, Shirt, UserPlus, Users } from 'lucide-react'
-import { byDate, effectiveLineup, fmt, isAdmin, isLocked, matchRanking, matchTitle, openMatches, publishedMatches, resultText, standings } from '../lib/game'
+import { ArrowRight, CalendarPlus, Check, Shirt, UserPlus, Users } from 'lucide-react'
+import { byDate, effectiveLineup, fmt, isAdmin, isLive, isLocked, matchRanking, matchTitle, openMatches, publishedMatches, resultText, standings } from '../lib/game'
 import { whenText } from '../lib/notifications'
 import { openSettingsAt } from '../lib/settingsSections'
 import { countdown } from '../lib/time'
@@ -9,7 +9,8 @@ import { useUi } from '../store/UiContext'
 import { t } from '../i18n'
 import { HeaderActions } from './Chrome'
 import { MascotImg } from './Mascots'
-import { Rank } from './parts'
+import { ScoreButtons } from './MatchSheets'
+import { Rank, matchState } from './parts'
 import { Avatar, EmptyState, PageHeader } from './ui'
 
 export function HomeView() {
@@ -52,11 +53,11 @@ export function HomeView() {
 
         {waiting.map((m) => (
           <section key={m.id} className="card p-4">
-            <p className="text-label-large text-on-surface-variant">{now < m.at ? t('Formazioni chiuse') : t('Punteggi in arrivo')}</p>
+            <p className="text-label-large text-on-surface-variant">{matchState(m, now)}</p>
             <h2 className="text-title-large">{matchTitle(db, m)}</h2>
             <div className="mt-3 flex flex-wrap gap-2">
-              {admin && <button type="button" className="btn btn-filled" onClick={() => openSheet({ kind: 'scores', id: m.id })}><ClipboardList size={18} />{t('Inserisci i punteggi')}</button>}
-              <button type="button" className="btn btn-tonal" onClick={() => openSheet({ kind: 'match', id: m.id })}>{t('Vedi le formazioni')}</button>
+              {admin && <ScoreButtons id={m.id} live={isLive(m, now)} />}
+              <button type="button" className={`btn ${admin ? 'btn-text order-2' : 'btn-tonal'}`} onClick={() => openSheet({ kind: 'match', id: m.id })}>{isLive(m, now) ? t('Segui la partita') : t('Vedi le formazioni')}</button>
             </div>
           </section>
         ))}

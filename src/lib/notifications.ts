@@ -26,7 +26,7 @@ export const timeText = (at: number): string => new Date(at).toLocaleTimeString(
 
 const MASS_LIMIT = 5 // oltre, si sta caricando un calendario: un solo avviso
 
-/** Eventi nuovi tra `prev` e `next`: partite in calendario o spostate, punteggi pubblicati, nuovi partecipanti. */
+/** Eventi nuovi tra `prev` e `next`: partite in calendario o spostate, partite chiuse, nuovi partecipanti. */
 export function changeEvents(prev: AppDatabase, next: AppDatabase, now = Date.now()): ChangeEvent[] {
   const out: ChangeEvent[] = []
   const before = new Map(prev.matches.map((m) => [m.id, m]))
@@ -109,7 +109,7 @@ export function buildReminders(db: AppDatabase, me: Member | null, lead: number,
         })
       }
     }
-    if (isAdmin(me)) out.push({ key: `todo:${m.id}:${m.at}`, at: m.at + AFTER_MATCH, until: m.at + 7 * 24 * HOUR, kind: 'todo', matchId: m.id, title: t('Com’è andata?'), body: t('Inserisci i punteggi di {match}.', { match: vs(m) }) })
+    if (isAdmin(me)) out.push({ key: `todo:${m.id}:${m.at}`, at: m.at + AFTER_MATCH, until: m.at + 7 * 24 * HOUR, kind: 'todo', matchId: m.id, title: t('Com’è andata?'), body: t('Inserisci i punteggi di {match} e chiudi la partita.', { match: vs(m) }) })
   }
   return out.sort((a, b) => a.at - b.at)
 }
