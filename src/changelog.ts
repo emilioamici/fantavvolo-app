@@ -22,6 +22,14 @@ export const CHANGELOG: ChangeEntry[] = [
     ],
   },
   {
+    version: '1.4.0', date: '2026-12-31',
+    title: { it: 'Mascotte per ogni momento', en: 'Mascots for every moment' },
+    items: [
+      { it: 'Nuove mascotte dedicate ai risultati e ai momenti della giornata: vittoria, sconfitta (in casa e fuori), muro, fischietto dell’allenatore e notifiche.', en: 'New mascots for results and matchday moments: win, loss (home and away), block, coach’s whistle and notifications.' },
+      { it: 'Le trovi in Home, Partite, dettaglio partita, inserimento punteggi e Notifiche, scelte automaticamente in base al risultato.', en: 'You’ll find them on Home, Matches, match details, score entry and Notifications, picked automatically from the result.' },
+    ],
+  },
+  {
     version: '1.3.0', date: '2026-12-31',
     title: { it: 'Scegli la tua lega', en: 'Choose your league' },
     items: [

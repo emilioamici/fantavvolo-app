@@ -200,7 +200,7 @@ export function NotificationCenter() {
       {notifications.length === 0 ? (
         <EmptyState
           className=""
-          mascot="girl"
+          mascot="notifF"
           title={t('Nessuna notifica')}
           text={t('Ti avviso quando c’è una nuova partita, quando escono i punteggi e quando sta per chiudersi la formazione.')}
         />

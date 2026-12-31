@@ -10,7 +10,7 @@ import { t } from '../i18n'
 import { HeaderActions } from './Chrome'
 import { MascotImg } from './Mascots'
 import { ScoreButtons } from './MatchSheets'
-import { Rank, matchState } from './parts'
+import { Rank, matchMascot, matchState } from './parts'
 import { Avatar, EmptyState, PageHeader } from './ui'
 
 export function HomeView() {
@@ -53,8 +53,13 @@ export function HomeView() {
 
         {waiting.map((m) => (
           <section key={m.id} className="card p-4">
-            <p className="text-label-large text-on-surface-variant">{matchState(m, now)}</p>
-            <h2 className="text-title-large">{matchTitle(db, m)}</h2>
+            <div className="flex items-center gap-3">
+              <div className="min-w-0 flex-1">
+                <p className="text-label-large text-on-surface-variant">{matchState(m, now)}</p>
+                <h2 className="text-title-large">{matchTitle(db, m)}</h2>
+              </div>
+              <MascotImg kind="whistle" className="h-16 w-auto shrink-0" />
+            </div>
             <div className="mt-3 flex flex-wrap gap-2">
               {admin && <ScoreButtons id={m.id} live={isLive(m, now)} />}
               <button type="button" className={`btn ${admin ? 'btn-text order-2' : 'btn-tonal'}`} onClick={() => openSheet({ kind: 'match', id: m.id })}>{isLive(m, now) ? t('Segui la partita') : t('Vedi le formazioni')}</button>
@@ -103,7 +108,7 @@ function LastRound({ id }: { id: string }) {
           </span>
         </span>
       </span>
-      <MascotImg kind="trophyF" className="h-24 w-auto shrink-0" />
+      <MascotImg kind={matchMascot(m)} className="h-24 w-auto shrink-0" />
     </button>
   )
 }

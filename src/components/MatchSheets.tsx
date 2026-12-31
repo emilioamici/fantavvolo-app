@@ -10,7 +10,8 @@ import { useApp } from '../store/AppContext'
 import { useUi } from '../store/UiContext'
 import { t } from '../i18n'
 import { askConfirm } from './Confirm'
-import { CaptainMark, PlayerLine, Rank, breakdown, matchState } from './parts'
+import { MascotImg } from './Mascots'
+import { CaptainMark, PlayerLine, Rank, breakdown, matchMascot, matchState } from './parts'
 import { Avatar, Segmented, Sheet, SheetSave, TextField, Toggle } from './ui'
 
 export interface SheetProps { open: boolean; id?: string; onClose: () => void }
@@ -39,10 +40,13 @@ function MatchDetail({ m }: { m: Match }) {
 
   return (
     <div className="space-y-4">
-      <div>
-        {hasResult(m) && <p className="text-display-small font-semibold tabular-nums">{resultText(m)}</p>}
-        <p className="text-body-medium">{whenText(m.at)}{m.place ? ` · ${m.place}` : ''}</p>
-        <p className="text-body-medium text-on-surface-variant">{matchState(m, now)}</p>
+      <div className="flex items-center gap-3">
+        <div className="min-w-0 flex-1">
+          {hasResult(m) && <p className="text-display-small font-semibold tabular-nums">{resultText(m)}</p>}
+          <p className="text-body-medium">{whenText(m.at)}{m.place ? ` · ${m.place}` : ''}</p>
+          <p className="text-body-medium text-on-surface-variant">{matchState(m, now)}</p>
+        </div>
+        <MascotImg kind={locked ? matchMascot(m) : 'dig'} className="h-24 w-auto shrink-0" />
       </div>
 
       {(admin || !locked) && (

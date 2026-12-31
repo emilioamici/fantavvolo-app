@@ -8,6 +8,7 @@ import { useApp } from '../store/AppContext'
 import { useUi } from '../store/UiContext'
 import { t } from '../i18n'
 import { askConfirm } from './Confirm'
+import { MascotImg } from './Mascots'
 import type { SheetProps } from './MatchSheets'
 import { PlayerLine, breakdown } from './parts'
 import { Sheet, Stepper, Toggle } from './ui'
@@ -89,7 +90,10 @@ function ScoreEditor({ m }: { m: Match }) {
   useLiveSync(true)
   return (
     <div className="space-y-4">
-      <p className="text-body-medium text-on-surface-variant">{matchTitle(db, m)}</p>
+      <div className="flex items-center gap-3">
+        <p className="min-w-0 flex-1 text-body-medium text-on-surface-variant">{matchTitle(db, m)}</p>
+        <MascotImg kind="whistle" className="h-14 w-auto shrink-0" />
+      </div>
       <SetsWon m={m} />
       <section>
         <div className="flex items-center justify-between"><h3 className="section-label">{t('Chi ha giocato')}</h3>

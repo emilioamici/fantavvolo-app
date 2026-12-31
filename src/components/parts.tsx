@@ -7,7 +7,7 @@ import { whenText } from '../lib/notifications'
 import { countdown } from '../lib/time'
 import { useApp } from '../store/AppContext'
 import { t } from '../i18n'
-import { MascotImg } from './Mascots'
+import { MascotImg, type Mascot } from './Mascots'
 
 /** Scelta del logo della fantasquadra: mostra il logo caricato o l'iniziale della squadra sul colore scelto. */
 export function SquadLogoPicker({ logo, squad, color, onChange }: { logo?: string; squad?: string; color: string; onChange: (logo?: string) => void }) {
@@ -90,16 +90,27 @@ export function matchState(m: Match, now = Date.now()): string {
   return now < m.at ? t('Formazioni chiuse') : t('Punteggi in arrivo')
 }
 
+/** Mascotte scelta in base al risultato: vittoria netta (3–0), vittoria, sconfitta (casa o trasferta) o attesa punteggi (finché non è chiusa il risultato è parziale). */
+export function matchMascot(m: Match): Mascot {
+  if (m.publishedAt && hasResult(m)) {
+    if (m.us! > m.them!) return m.us! - m.them! >= 3 ? 'trophyF' : 'win'
+    if (m.us! < m.them!) return m.home ? 'sad' : 'sadF'
+  }
+  return 'whistle'
+}
+
 export function MatchCard({ match, onClick, now }: { match: Match; onClick: () => void; now: number }) {
   const { db } = useApp()
+  const showMascot = hasResult(match) || (isLocked(match, now) && !match.publishedAt)
   return (
-    <button type="button" onClick={onClick} className="card flex w-full items-center gap-4 p-4 text-left">
+    <button type="button" onClick={onClick} className="card flex w-full items-center gap-3 p-4 text-left">
       <span className="min-w-0 flex-1">
         <span className="block text-title-medium">{matchTitle(db, match)}</span>
         <span className="block text-body-medium text-on-surface-variant">{whenText(match.at)}</span>
         {match.place && <span className="mt-0.5 flex items-center gap-1 text-body-small text-on-surface-variant"><MapPin size={14} aria-hidden />{match.place}</span>}
         <span className={`mt-1 block text-body-small ${isLocked(match, now) ? 'text-on-surface-variant' : 'text-primary'}`}>{matchState(match, now)}</span>
       </span>
+      {showMascot && <MascotImg kind={matchMascot(match)} className="h-14 w-auto shrink-0" />}
       {hasResult(match) && <span className={`shrink-0 rounded-md px-3 py-2 text-title-large font-semibold tabular-nums ${match.us! > match.them! ? 'bg-success-container text-on-success-container' : 'bg-surface-container-highest'}`}>{resultText(match)}</span>}
     </button>
   )
