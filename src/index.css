@@ -1,9 +1,14 @@
+@import 'tailwindcss' source(none); /* i file da leggere sono in tailwind.config.js (content) */
 @import './theme/colors.css';
 @import './theme/tokens.css';
 
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@config '../tailwind.config.js';
+
+/* Curva e durata predefinite delle classi `transition-*`: Tailwind 4 non le legge dal DEFAULT di tailwind.config.js */
+@theme inline {
+  --default-transition-duration: var(--md-sys-motion-duration-short);
+  --default-transition-timing-function: var(--md-sys-motion-easing-standard);
+}
 
 /* Material 3: i valori stanno in src/theme (token), qui ci sono solo i componenti che li usano. */
 html, body, #root { height: 100%; }
@@ -39,6 +44,7 @@ input, textarea { -webkit-touch-callout: default; }
   @media (hover: hover) { :where(button:not(.no-state), a.btn, [data-state-layer]):hover::before { opacity: var(--md-sys-state-hover-opacity); } }
   :where(button:not(.no-state), a.btn, [data-state-layer]):focus-visible::before { opacity: var(--md-sys-state-focus-opacity); }
   :where(button:not(.no-state), a.btn, [data-state-layer]):active::before { opacity: var(--md-sys-state-pressed-opacity); }
+  button, [role='button'] { cursor: pointer; } /* Tailwind 4 non lo mette più */
   button:disabled { cursor: default; }
   button:disabled::before, button:disabled::after { display: none; }
 
@@ -102,7 +108,7 @@ input, textarea { -webkit-touch-callout: default; }
 
   /* Gruppo di un modulo (come in Money Duo): contenitore tonale e righe con separatore */
   .form-group { @apply rounded-lg bg-surface-container-high; }
-  .form-list { @apply form-group px-4; }
+  .form-list { @apply rounded-lg bg-surface-container-high px-4; }
   .form-row { @apply flex w-full items-start gap-3 py-1.5 text-left; }
   .form-row + .form-row, .form-list > * + * { @apply border-t border-outline-variant; }
 
@@ -116,7 +122,7 @@ input, textarea { -webkit-touch-callout: default; }
   .tf-input:focus ~ .tf-outline legend, .tf-input:not(:placeholder-shown) ~ .tf-outline legend, .tf[data-float] .tf-outline legend { max-width: 100%; }
   @media (hover: hover) { .tf:hover .tf-outline { @apply border-on-surface; } }
   .tf:focus-within .tf-outline { @apply border-2 border-primary; padding: 0 10px; }
-  .tf-input { @apply relative block min-h-14 w-full min-w-0 appearance-none rounded-[inherit] border-0 bg-transparent px-4 py-4 text-body-large text-on-surface outline-none; caret-color: var(--md-sys-color-primary); }
+  .tf-input { @apply relative block min-h-14 w-full min-w-0 appearance-none rounded-[inherit] border-0 bg-transparent px-4 py-4 text-body-large text-on-surface outline-hidden; caret-color: var(--md-sys-color-primary); }
   .tf[data-leading] .tf-input { padding-inline-start: 3.25rem; }
   textarea.tf-input { @apply h-auto min-h-[6rem] resize-y; }
   .tf-input::placeholder { color: var(--md-sys-color-on-surface-variant); opacity: 0; transition: opacity var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard); }

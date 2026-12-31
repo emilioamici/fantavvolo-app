@@ -33,8 +33,8 @@ export default {
     },
     extend: {
       fontFamily: { sans: ['var(--md-ref-typeface-plain)'] },
-      transitionTimingFunction: { emphasized: ease('emphasized'), 'emphasized-decelerate': ease('emphasized-decelerate'), 'emphasized-accelerate': ease('emphasized-accelerate'), standard: ease('standard'), DEFAULT: ease('standard') },
-      transitionDuration: { short: 'var(--md-sys-motion-duration-short)', medium: 'var(--md-sys-motion-duration-medium)', long: 'var(--md-sys-motion-duration-long)', DEFAULT: 'var(--md-sys-motion-duration-short)' },
+      transitionTimingFunction: { emphasized: ease('emphasized'), 'emphasized-decelerate': ease('emphasized-decelerate'), 'emphasized-accelerate': ease('emphasized-accelerate'), standard: ease('standard') },
+      transitionDuration: { short: 'var(--md-sys-motion-duration-short)', medium: 'var(--md-sys-motion-duration-medium)', long: 'var(--md-sys-motion-duration-long)' },
     },
   },
   plugins: [],

@@ -213,7 +213,7 @@ export function Sheet({ open, onClose, title, children, form = false }: { open: 
           <motion.div className="absolute inset-0 bg-scrim/[.32]" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }} onClick={onClose} />
           <motion.div
             ref={panel} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby={titleId}
-            className="relative z-10 flex max-h-[92%] w-full flex-col overflow-hidden rounded-t-xl bg-surface-container-low outline-none [--tf-bg:var(--md-sys-color-surface-container-low)] md:max-h-full md:max-w-[560px] md:rounded-xl md:shadow-3"
+            className="relative z-10 flex max-h-[92%] w-full flex-col overflow-hidden rounded-t-xl bg-surface-container-low outline-hidden [--tf-bg:var(--md-sys-color-surface-container-low)] md:max-h-full md:max-w-[560px] md:rounded-xl md:shadow-3"
             initial={{ y: 80, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: '100%', opacity: 0, transition: { duration: 0.2, ease: ACCELERATE } }}
             transition={SPATIAL}
             drag="y" dragControls={controls} dragListener={false} dragConstraints={{ top: 0, bottom: 0 }} dragElastic={{ top: 0, bottom: 0.6 }}
