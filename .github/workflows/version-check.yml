@@ -1,0 +1,24 @@
+name: Controllo versione
+
+# Una pull request che cambia l'app deve salire di versione e avere la sua voce in src/changelog.ts (CLAUDE.md).
+# Le PR di Dependabot (solo dipendenze) sono escluse.
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  version:
+    name: Versione e novità
+    if: github.event.pull_request.user.login != 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+      - run: node --experimental-strip-types --no-warnings scripts/check-version.mjs "origin/${{ github.base_ref }}"
