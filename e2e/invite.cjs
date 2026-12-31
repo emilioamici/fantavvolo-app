@@ -9,9 +9,12 @@ const path = require('node:path')
 const FILE = 'FILEID1234567890'
 const ADA = 'ada@example.com'
 const drive = { version: 1, db: null, perms: [], mails: [] }
+/** email spedite dal Worker con Resend (simulato) */
+const sent = []
 const kv = new Map()
+let ids = 0
 /** guasti simulati */
-const down = { register: false, mine: false }
+const down = { register: false, mine: false, mail: false }
 
 /** Google Drive visto da un account. Con `drive.file` solo chi ha creato il file (Ada) lo raggiunge direttamente. */
 function google(email, name, method, href, body) {
@@ -22,8 +25,9 @@ function google(email, name, method, href, body) {
   if (u.pathname === '/upload/drive/v3/files') { drive.db = JSON.parse(body.split('\r\n\r\n')[2].split('\r\n--')[0]); drive.perms = [{ id: '1', emailAddress: email, role: 'owner' }]; return [200, meta] }
   if (u.pathname === '/drive/v3/files') return [200, method === 'POST' ? { id: 'folder' } : { files: direct && u.searchParams.get('q').includes('fantavvolo-db.json') ? [meta] : [] }]
   if (!direct) return [404, { error: {} }]
+  if (method === 'DELETE') { drive.perms = drive.perms.filter((x) => !u.pathname.endsWith(`/permissions/${x.id}`)); return [200, {}] }
   if (u.pathname.endsWith('/permissions')) {
-    if (method === 'POST') { drive.perms.push({ id: String(drive.perms.length + 1), ...JSON.parse(body) }); drive.mails.push(u.searchParams.get('emailMessage')) }
+    if (method === 'POST') { drive.perms.push({ id: `p${++ids}`, ...JSON.parse(body) }); if (u.searchParams.get('sendNotificationEmail') === 'true') drive.mails.push({ to: JSON.parse(body).emailAddress, text: u.searchParams.get('emailMessage') }) }
     return [200, { permissions: drive.perms, id: 'x' }]
   }
   if (method === 'PATCH') { drive.db = JSON.parse(body); drive.version++; return [200, { ...meta, version: String(drive.version) }] }
@@ -34,6 +38,7 @@ function google(email, name, method, href, body) {
 globalThis.fetch = async (input, init = {}) => {
   const u = new URL(String(input))
   const reply = ([status, o]) => new Response(JSON.stringify(o), { status })
+  if (u.hostname === 'api.resend.com') { if (down.mail) return reply([500, {}]); sent.push(JSON.parse(init.body)); return reply([200, { id: 'x' }]) }
   if (u.pathname === '/token') return reply([200, { access_token: `tok:${new URLSearchParams(String(init.body)).get('refresh_token').slice(3)}`, expires_in: 3600 }])
   if (u.pathname === '/tokeninfo') return reply([200, { aud: 'cid' }])
   const email = new Headers(init.headers).get('Authorization').slice('Bearer tok:'.length)
@@ -73,7 +78,7 @@ run(async (b) => {
   const env = {
     SUBS: { get: async (k) => kv.get(k) ?? null, put: async (k, v) => void kv.set(k, v), delete: async (k) => void kv.delete(k), list: async ({ prefix }) => ({ keys: [...kv.keys()].filter((k) => k.startsWith(prefix)).map((name) => ({ name })) }) },
     ALLOWED_ORIGINS: new URL(APP).origin, VAPID_PUBLIC_KEY: 'x', VAPID_PRIVATE_KEY: 'x',
-    GOOGLE_CLIENT_ID: 'cid', GOOGLE_CLIENT_SECRET: 'sec', SESSION_KEY: Buffer.alloc(32, 7).toString('base64url'),
+    GOOGLE_CLIENT_ID: 'cid', GOOGLE_CLIENT_SECRET: 'sec', RESEND_API_KEY: 'k', MAIL_FROM: 'Fantavvolo <inviti@example.com>', SESSION_KEY: Buffer.alloc(32, 7).toString('base64url'),
   }
   const as = (email, name) => user(b, worker, env, seal, email, name)
   const login = async (p) => { await p.goto(APP); await p.getByRole('button', { name: 'Accedi con Google' }).click() }
@@ -84,9 +89,14 @@ run(async (b) => {
   await a.getByLabel('Nome della lega').fill('Lega Prova'); await a.getByLabel('Squadra di pallavolo').fill('Avvolo')
   await a.getByRole('button', { name: 'Crea lega' }).click(); await ready(a)
   await a.getByRole('button', { name: 'Invita chi gioca' }).click()
+  await a.locator('input[type=file]').setInputFiles(path.join(__dirname, '../public/icons/icon-192.png'))
+  await a.getByRole('button', { name: 'Cambia logo della lega' }).waitFor()
   await invite(a, 'bea@example.com, carlo@example.com')
   await a.getByText(/^Invito inviato a bea@example.com, carlo/).waitFor()
   await shot(a, 'invito-inviato')
+  for (let i = 0; i < 50 && sent.length < 2; i++) await a.waitForTimeout(100)
+  ok(sent.map((m) => m.to[0]).join() === 'bea@example.com,carlo@example.com' && drive.mails.length === 0, 'arriva una sola email a testa: quella dell’app, senza l’avviso di Drive')
+  ok(sent[0].html.includes(`#join=${FILE}`) && sent[0].attachments?.[0].content_id === 'league-logo', 'l’email ha il link d’invito e il logo della lega')
 
   for (const [email, name] of [['bea@example.com', 'Bea'], ['carlo@example.com', 'Carlo']]) {
     const p = await as(email, `${name} Prova`)
@@ -107,6 +117,12 @@ run(async (b) => {
   await a.getByRole('button', { name: 'Riprova' }).click()
   await a.getByText(/^Invito inviato a dino@example.com. Accede/).waitFor()
   ok(drive.perms.filter((x) => x.emailAddress === 'dino@example.com').length === 1, 'riprovando non parte un secondo invito')
+
+  down.mail = true
+  await invite(a, 'elsa@example.com')
+  for (let i = 0; i < 50 && !drive.mails.length; i++) await a.waitForTimeout(100)
+  ok(drive.mails.length === 1 && drive.mails[0].to === 'elsa@example.com' && drive.mails[0].text.includes(`#join=${FILE}`), 'se l’email dell’app non parte ci pensa Google Drive')
+  ok(drive.perms.filter((x) => x.emailAddress === 'elsa@example.com').length === 1, 'e la persona resta invitata')
 
   down.mine = true
   const d = await as('dino@example.com', 'Dino Prova')

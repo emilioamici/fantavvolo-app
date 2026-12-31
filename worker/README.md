@@ -1,10 +1,11 @@
 # Server delle notifiche e dell'accesso persistente (Cloudflare Worker)
 
-Piccolo server gratuito, lo stesso di Clean Duo senza automazioni. È **facoltativo** e dà tre cose che un sito statico non può fare:
+Piccolo server gratuito, lo stesso di Clean Duo senza automazioni. È **facoltativo** e dà quattro cose che un sito statico non può fare:
 
 1. **Notifiche push con l'app chiusa**: partite, punteggi, nuovi partecipanti e promemoria della formazione.
 2. **Accesso persistente**: la sessione Google si rinnova da sola invece di scadere ogni ora.
 3. **Ponte**: chi è invitato entra accedendo con Google, senza il selettore di file (che su iPhone spesso non funziona).
+4. **Email d'invito**: chi è invitato riceve un'email con la grafica dell'app, il logo della lega, il link e le istruzioni (serve anche Resend).
 
 Senza server l'app funziona lo stesso: notifiche solo con l'app aperta, accesso da rifare ogni ora, primo ingresso dal selettore di Google.
 
@@ -35,9 +36,17 @@ npx wrangler secret put SESSION_KEY
 npx wrangler deploy
 ```
 
-`…/health` deve rispondere `{"ok":true,"auth":true,"bridge":true}`. Chiavi private e client secret non vanno mai nel repository né in chat.
+`…/health` deve rispondere `{"ok":true,"auth":true,"bridge":true,"mail":false}` (`mail` diventa `true` con le email d'invito). Chiavi private e client secret non vanno mai nel repository né in chat.
 
 **Google Cloud**: nel client OAuth aggiungi l'URI di reindirizzamento `https://<indirizzo del Worker>/auth/callback` e pubblica l'app (*Google Auth Platform → Pubblico → Pubblica app*): in *Testing* i token scadono dopo 7 giorni. Il Client ID del Worker deve essere lo stesso di `VITE_GOOGLE_CLIENT_ID`.
+
+## Email d'invito (facoltative)
+Senza questa parte chi è invitato riceve l'avviso di Google Drive, solo testo.
+1. Crea un account su [Resend](https://resend.com) (piano gratuito: 100 email al giorno) e aggiungi il dominio da cui spedire. Resend mostra i record DNS da inserire: aggiungili senza toccare gli altri.
+2. Crea una chiave API con il solo permesso di invio e salvala con `npx wrangler secret put RESEND_API_KEY`.
+3. In `wrangler.toml`, sotto `[vars]`, imposta `MAIL_FROM = "Fantavvolo <inviti@tuo-dominio>"` e lancia `npx wrangler deploy`.
+
+Può spedire solo chi possiede il file della lega, e solo agli indirizzi con cui è condiviso: al massimo 50 email al giorno, 3 allo stesso indirizzo.
 
 ## Collegare l'app
 In GitHub, *Settings → Secrets and variables → Actions → Variables*: `VITE_PUSH_URL` (indirizzo del Worker, senza `/` finale) e `VITE_VAPID_PUBLIC_KEY`. Poi rilancia il deploy.

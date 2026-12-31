@@ -8,14 +8,18 @@ import { t } from '../i18n'
  * Funziona solo se chi ha creato la lega l'ha registrata aprendo l'app con l'accesso persistente.
  */
 
-let availability: Promise<boolean> | null = null
-/** Il Worker ha il ponte attivo? */
-export function bridgeAvailable(): Promise<boolean> {
+interface Health { bridge?: boolean; mail?: boolean }
+let health: Promise<Health> | null = null
+function serverHealth(): Promise<Health> {
   const base = pushUrl()
-  if (!base) return Promise.resolve(false)
-  availability ??= fetch(base + '/health').then((r) => (r.ok ? r.json() : null)).then((j) => !!j?.bridge).catch(() => { availability = null; return false }) // senza rete si richiede alla prossima
-  return availability
+  if (!base) return Promise.resolve({})
+  health ??= fetch(base + '/health').then((r) => (r.ok ? r.json() : null)).then((j) => (j ?? {}) as Health).catch(() => { health = null; return {} }) // senza rete si richiede alla prossima
+  return health
 }
+/** Il Worker ha il ponte attivo? */
+export const bridgeAvailable = (): Promise<boolean> => serverHealth().then((h) => !!h.bridge)
+/** Il Worker spedisce le email d'invito con la grafica dell'app? */
+export const mailAvailable = (): Promise<boolean> => serverHealth().then((h) => !!h.mail)
 
 export interface BridgeResult { status: number; json: any }
 
@@ -52,4 +56,17 @@ export async function myLeagues(token: string): Promise<BridgeLeague[]> {
   const r = await bridgePost('/league/mine', token, {}).catch(() => null)
   if (!r || r.status >= 500 || r.status === 429) throw new Error(t('Non riesco a controllare i tuoi inviti: il server non risponde. Riprova tra poco.'))
   return r.status === 200 && Array.isArray(r.json.leagues) ? (r.json.leagues as BridgeLeague[]) : []
+}
+
+export interface InviteMailInput { league: string; team: string; from: string; app: string; lang: string; logo?: string }
+/** Chiede al Worker le email d'invito. Ritorna gli indirizzi a cui NON è partita (tutti, se il server non risponde). */
+export async function sendInviteEmails(fileId: string, token: string, to: string[], mail: InviteMailInput): Promise<string[]> {
+  const failed: string[] = []
+  for (let i = 0; i < to.length; i += 20) { // il server ne accetta 20 per volta
+    const part = to.slice(i, i + 20)
+    const r = await bridgePost('/invite/email', token, { ...mail, fileId, to: part }).catch(() => null)
+    const sent: string[] = r?.status === 200 && Array.isArray(r.json.sent) ? r.json.sent : []
+    failed.push(...part.filter((e) => !sent.includes(e.toLowerCase())))
+  }
+  return failed
 }

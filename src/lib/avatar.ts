@@ -7,6 +7,20 @@ export function isLightColor(hex: string): boolean {
   return 1.05 / (0.2126 * r + 0.7152 * g + 0.0722 * b + 0.05) < 3
 }
 
+/** Il logo salvato (WebP) in PNG, che tutti i programmi di posta mostrano. undefined se manca o non si legge. */
+export async function logoAsPng(logo?: string): Promise<string | undefined> {
+  if (!logo) return undefined
+  try {
+    const img = new Image()
+    img.src = logo
+    await img.decode()
+    const canvas = document.createElement('canvas')
+    canvas.width = img.naturalWidth; canvas.height = img.naturalHeight
+    canvas.getContext('2d')!.drawImage(img, 0, 0)
+    return canvas.toDataURL('image/png')
+  } catch { return undefined }
+}
+
 /** Riduce e ritaglia al centro un'immagine caricata dall'utente in un logo quadrato (128×128) adatto al database su Drive. */
 export async function compressSquadLogo(file: File, size = 128): Promise<string> {
   if (!file.type.startsWith('image/')) throw new Error('not-image')

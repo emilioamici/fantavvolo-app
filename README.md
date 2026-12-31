@@ -60,7 +60,7 @@ Meglio un progetto dedicato: nome, home page e privacy della schermata di access
 4. Per il selettore: una chiave API limitata a Google Picker API e ai referrer del sito e di `https://docs.google.com/*` (il selettore gira lì); l'App ID è il numero del progetto.
 
 ## Inviti
-*Impostazioni → Lega e partecipanti → Invita a giocare*: una o più email Google. Chi è invitato accede con quell'account Google dalla pagina iniziale e trova già la lega nella schermata di scelta («Entra in una lega» o «Crea una nuova lega») (serve il Worker; senza, entra dal link e sceglie il file). Riceve anche un'email con il link, che si può condividere anche sul gruppo della squadra, ma entra solo chi è stato invitato. Il file sta in `_duoDB/fantavvolo/fantavvolo-db.json` nel Drive di chi crea la lega.
+*Impostazioni → Lega e partecipanti → Invita a giocare*: una o più email Google. Chi è invitato accede con quell'account Google dalla pagina iniziale e trova già la lega nella schermata di scelta («Entra in una lega» o «Crea una nuova lega») (serve il Worker; senza, entra dal link e sceglie il file). Riceve anche un'email con il link e le istruzioni (con la grafica dell'app e il logo della lega se il Worker ha le [email d'invito](worker/README.md), altrimenti l'avviso di Google Drive); il link si può condividere anche sul gruppo della squadra, ma entra solo chi è stato invitato. Il file sta in `_duoDB/fantavvolo/fantavvolo-db.json` nel Drive di chi crea la lega.
 
 ## Versioni
 Vedi [CLAUDE.md](CLAUDE.md). A ogni merge su `main` un workflow crea tag e GitHub Release dalla voce in cima a `src/changelog.ts`.

@@ -44,6 +44,7 @@ export default defineConfig({
         ],
       },
       workbox: {
+        globIgnores: ['**/node_modules/**/*', 'email/**'], // immagini delle email d'invito: all'app non servono
         globPatterns: ['**/*.{js,css,html,svg,png,ico,webp,woff2}'],
         navigateFallback: `${base}index.html`,
         navigateFallbackDenylist: [/(privacy|info|termini)\.html$/],

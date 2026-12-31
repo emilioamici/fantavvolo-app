@@ -84,7 +84,7 @@ async function whoami(env: Env, req: Request): Promise<{ token: string; email: s
   return { token, email: email.toLowerCase() }
 }
 
-async function readBigJson(req: Request): Promise<Record<string, unknown>> {
+export async function readBigJson(req: Request): Promise<Record<string, unknown>> {
   try {
     const text = await req.text()
     if (text.length > BIG_BODY) throw new HttpError(413, 'Database troppo grande')

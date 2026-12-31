@@ -1,5 +1,6 @@
 import { bridgeAccess, bridgeEnabled, dbRead, dbWrite, leagueMine, leagueRegister } from './bridge'
 import { authCallback, authConfigured, authLogout, authRefresh, authStart } from './auth'
+import { inviteEmail, mailEnabled } from './invite'
 import { sendWebPush, type PushSubscriptionData, type VapidKeys } from './webpush'
 
 /** Minimo indispensabile dell'archivio KV di Cloudflare (così il codice si prova anche in Node). */
@@ -29,6 +30,11 @@ export interface Env {
   ALLOWED_CLIENT_IDS?: string
   /** 32 byte casuali in base64url (node worker/scripts/generate-session-key.mjs) */
   SESSION_KEY?: string
+  // ----- email d'invito (facoltative): chiave di Resend e mittente su un dominio verificato, es. `Fantavvolo <inviti@esempio.it>`
+  RESEND_API_KEY?: string
+  MAIL_FROM?: string
+  /** solo test: indirizzo di Resend */
+  RESEND_API?: string
   /** solo test: indirizzi di Google per OAuth */
   GOOGLE_AUTH_URL?: string
   GOOGLE_OAUTH_API?: string
@@ -243,7 +249,7 @@ export default {
     const json = (status: number, data: unknown) => new Response(JSON.stringify(data), { status, headers: { 'Content-Type': 'application/json', ...headers } })
     const { pathname } = new URL(req.url)
     if (req.method === 'OPTIONS') return new Response(null, { status: headers['Access-Control-Allow-Origin'] ? 204 : 403, headers })
-    if (pathname === '/health') return json(200, { ok: true, auth: authConfigured(env), bridge: bridgeEnabled(env) })
+    if (pathname === '/health') return json(200, { ok: true, auth: authConfigured(env), bridge: bridgeEnabled(env), mail: mailEnabled(env) })
     // l'accesso persistente passa da due pagine aperte nel browser (GET): Google rimanda qui dopo il consenso
     if (req.method === 'GET' && pathname === '/auth/start') return authStart(env, req)
     if (req.method === 'GET' && pathname === '/auth/callback') return authCallback(env, req)
@@ -257,6 +263,7 @@ export default {
       if (pathname === '/schedule') return json(200, await schedule(env, req))
       if (pathname === '/league/register') return json(200, await leagueRegister(env, req))
       if (pathname === '/league/mine') return json(200, await leagueMine(env, req))
+      if (pathname === '/invite/email') return json(200, await inviteEmail(env, req))
       if (pathname === '/db/read') return json(200, await dbRead(env, req))
       if (pathname === '/db/write') return json(200, await dbWrite(env, req))
       if (pathname === '/auth/refresh') { const r = await authRefresh(env, req); return json(r.status, r.body) }

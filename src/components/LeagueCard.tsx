@@ -9,6 +9,8 @@ import { inviteLink } from '../services/invite'
 import { isAdmin } from '../lib/game'
 import { bridgeAvailable } from '../services/bridge'
 import { askConfirm } from './Confirm'
+import { SquadLogoPicker } from './parts'
+import { MEMBER_COLORS } from '../lib/demo'
 import { Avatar, Chip, TextField } from './ui'
 
 const validEmail = (s: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s.trim())
@@ -59,9 +61,9 @@ export function LeagueCard() {
   const retry = async () => { setBusy(true); try { await open(waiting) } finally { setBusy(false) } }
   const invite = async () => {
     setBusy(true); setErr(''); setInfo('')
-    const sent: string[] = []
+    const sent: string[] = [], toMail: string[] = []
     try {
-      for (const mail of emails) { await app.shareWith(mail, emails.length === 1 ? name : undefined); sent.push(mail) }
+      for (const mail of emails) { if (await app.shareWith(mail, emails.length === 1 ? name : undefined)) toMail.push(mail); sent.push(mail) }
       setEmail(''); setName('')
       if (fileId) setPerms(await drive.listPermissions(fileId))
     } catch (e) {
@@ -69,6 +71,8 @@ export function LeagueCard() {
       setEmail(emails.filter((x) => !sent.includes(x)).join(', ')) // restano solo quelle da rimandare
     } finally {
       if (sent.length) await open([...new Set([...waiting, ...sent])])
+      // per ultima: chi tocca subito il pulsante dell'email trova la lega pronta
+      try { await app.emailInvites(toMail) } catch { setInfo(''); setErr(t('Le persone sono in lega, ma l’email non è partita. Manda loro il link d’invito.')) }
       setBusy(false)
     }
   }
@@ -90,6 +94,7 @@ export function LeagueCard() {
         <div className="space-y-3">
           <CommitInput label={t('Nome della lega')} value={db.leagueName} onCommit={(v) => app.updateSettings({ leagueName: v.trim() || db.leagueName })} />
           <CommitInput label={t('Squadra di pallavolo')} value={db.settings.teamName} onCommit={(v) => app.updateSettings({ teamName: v.trim() || db.settings.teamName })} />
+          <SquadLogoPicker league logo={db.settings.leagueLogo} squad={db.leagueName} color={MEMBER_COLORS[0]} onChange={(leagueLogo) => app.updateSettings({ leagueLogo })} />
         </div>
       ) : <p className="text-title-medium">{db.leagueName} · {db.settings.teamName}</p>}
 
@@ -147,7 +152,7 @@ export function LeagueCard() {
             <button className="btn btn-tonal w-full" onClick={() => void shareLink()}><Share2 size={18} />{t('Condividi il link d’invito')}</button>
           </div>
           {bridge && !app.persistent && <p className="mt-2 notice text-body-small">{t('Per far entrare gli invitati senza il selettore di Google attiva l’accesso persistente (Sincronizzazione e account).')}</p>}
-          <p className="mt-2 text-body-small text-on-surface-variant">{tb('Chi inviti accede con quell’account Google e trova già la lega. Riceve anche un’email con il link, che puoi mandare sul gruppo della squadra, ma entra solo chi hai invitato qui. Se l’app Google è in modalità <b>Testing</b>, aggiungi le email anche tra gli <b>utenti di prova</b> in Google Cloud Console.')}</p>
+          <p className="mt-2 text-body-small text-on-surface-variant">{tb('Chi inviti accede con quell’account Google e trova già la lega. Riceve anche un’email con il link e le istruzioni; il link puoi mandarlo sul gruppo della squadra, ma entra solo chi hai invitato qui. Se l’app Google è in modalità <b>Testing</b>, aggiungi le email anche tra gli <b>utenti di prova</b> in Google Cloud Console.')}</p>
         </Box>
       ) : (
         <p className="notice text-body-small">{t('Solo chi ha creato la lega ({owner}) può invitare.', { owner })}</p>

@@ -5,7 +5,9 @@
 const KEY = 'fantavvolo:joinId'
 const ID = /^[\w-]{10,100}$/
 
-export const inviteLink = (fileId: string): string => `${window.location.origin}${import.meta.env.BASE_URL}#join=${fileId}`
+/** Indirizzo dell'app, con `/` finale. */
+export const appUrl = (): string => `${window.location.origin}${import.meta.env.BASE_URL}`
+export const inviteLink = (fileId: string): string => `${appUrl()}#join=${fileId}`
 
 /** All'apertura: se l'indirizzo contiene un invito lo si ricorda (sopravvive al giro su Google) e lo si toglie dalla barra. */
 export function consumeInviteFromUrl(): boolean {

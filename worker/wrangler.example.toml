@@ -17,6 +17,10 @@ VAPID_SUBJECT = "https://<utente>.github.io/fantavvolo-app/"
 # Il client secret e SESSION_KEY NON vanno qui: si impostano con `npx wrangler secret put` (vedi worker/README.md).
 # GOOGLE_CLIENT_ID = "xxxx.apps.googleusercontent.com"
 
+# Email d'invito (facoltative, vedi worker/README.md): mittente su un dominio verificato in Resend.
+# La chiave RESEND_API_KEY NON va qui: `npx wrangler secret put RESEND_API_KEY`.
+# MAIL_FROM = "Fantavvolo <inviti@esempio.it>"
+
 [[kv_namespaces]]
 binding = "SUBS"
 id = "INSERISCI_QUI_L_ID_DEL_KV"
