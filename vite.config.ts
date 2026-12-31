@@ -1,4 +1,5 @@
 import { defineConfig } from 'vite'
+import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
 
@@ -21,6 +22,7 @@ export default defineConfig({
   base,
   plugins: [
     react(),
+    tailwindcss(),
     VitePWA({
       registerType: 'prompt', // niente aggiornamento silenzioso: lo propone <UpdatePrompt> e lo fa l'utente
       includeAssets: ['icons/*.png', 'brand/*.webp'],

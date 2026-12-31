@@ -12,6 +12,13 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '1.0.1', date: '2026-12-31',
+    title: { it: 'Manutenzione', en: 'Maintenance' },
+    items: [
+      { it: 'Aggiornati il carattere e la libreria grafica: l’aspetto resta lo stesso. Serve un browser recente (Safari 16.4, Chrome 111 o Firefox 128 in su).', en: 'Updated the font and the styling library: the look stays the same. A recent browser is needed (Safari 16.4, Chrome 111 or Firefox 128 and later).' },
+    ],
+  },
+  {
     version: '1.0.0', date: '2026-12-31',
     title: { it: 'Fischio d’inizio', en: 'First whistle' },
     items: [
