@@ -7,17 +7,17 @@ import { lang, type Lang } from '../i18n'
 export const ABOUT = {
   author: 'Emilio Amici',
   linkedin: 'https://www.linkedin.com/in/emilioamici',
-  instagram: 'https://www.instagram.com/emilioamici',
+  github: 'https://github.com/emilioamici',
 }
 
 /** Informativa sulla privacy e sui cookie (public/privacy.html), nella lingua dell'app: la versione inglese è nella stessa pagina. */
 export const privacyUrl = (l: Lang = lang()): string => `${import.meta.env.BASE_URL}privacy.html${l === 'en' ? '#en' : ''}`
 
-export type AboutLinkId = 'linkedin' | 'instagram'
+export type AboutLinkId = 'linkedin' | 'github'
 export const aboutLinks = (a: typeof ABOUT = ABOUT): { id: AboutLinkId; label: string; url: string }[] =>
   ([
     { id: 'linkedin', label: 'LinkedIn', url: a.linkedin },
-    { id: 'instagram', label: 'Instagram', url: a.instagram },
+    { id: 'github', label: 'GitHub', url: a.github },
   ] as const).filter((l) => l.url.trim() !== '') as { id: AboutLinkId; label: string; url: string }[]
 
 /** Presentazione pubblica dell'app (public/info.html) e termini di utilizzo (public/termini.html), nella lingua dell'app. */
