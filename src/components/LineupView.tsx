@@ -22,7 +22,7 @@ export function LineupView() {
   const match = open.find((m) => m.id === lineupMatch) ?? open[0]
   const header = <PageHeader title={t('Formazione')} subtitle={me?.squad} right={<HeaderActions />} />
 
-  if (!me) return <div>{header}<EmptyState title={t('Chi sei?')} text={t('Scegli «Sono io» in Impostazioni → Lega e partecipanti.')} /></div>
+  if (!me) return <div>{header}<EmptyState mascot="coach" title={t('Chi sei?')} text={t('Scegli «Sono io» in Impostazioni → Lega e partecipanti.')} /></div>
   if (!match) {
     return (
       <div>{header}

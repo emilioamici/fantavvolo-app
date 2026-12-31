@@ -108,10 +108,13 @@ export function Gate({ reconnect = false }: { reconnect?: boolean }) {
         {err && <p className="notice-error">{err}</p>}
 
         {phase === 'login' && reconnect && (
-          <>
-            <h2 className="text-title-large">{t('Sessione Google scaduta')}</h2>
-            <p className="text-body-medium text-on-surface-variant">{user?.email ? tb('Per continuare a sincronizzare accedi di nuovo come <b>{email}</b>. I dati della lega sono al sicuro su Drive.', { email: user.email }) : t('Per continuare a sincronizzare accedi di nuovo. I dati della lega sono al sicuro su Drive.')}</p>
-          </>
+          <div className="flex items-center gap-3">
+            <div className="min-w-0 flex-1 space-y-1">
+              <h2 className="text-title-large">{t('Sessione Google scaduta')}</h2>
+              <p className="text-body-medium text-on-surface-variant">{user?.email ? tb('Per continuare a sincronizzare accedi di nuovo come <b>{email}</b>. I dati della lega sono al sicuro su Drive.', { email: user.email }) : t('Per continuare a sincronizzare accedi di nuovo. I dati della lega sono al sicuro su Drive.')}</p>
+            </div>
+            <MascotImg kind="sadF" className="h-20 w-auto shrink-0" />
+          </div>
         )}
         {phase === 'login' && !reconnect && invite && (
           <p className="notice text-title-small">{t('Hai un invito per una lega: accedi con Google per entrare.')}</p>
@@ -148,8 +151,13 @@ export function Gate({ reconnect = false }: { reconnect?: boolean }) {
 
         {phase === 'invite' && invite && (
           <>
-            <h2 className="text-title-large">{t('Ti hanno invitato in una lega')}</h2>
-            <p className="text-body-medium text-on-surface-variant">{t('Per entrare tocca il pulsante e scegli il file della lega: serve a dare a Fantavvolo il permesso di aprirlo. Si fa una volta sola.')}</p>
+            <div className="flex items-center gap-3">
+              <div className="min-w-0 flex-1 space-y-1">
+                <h2 className="text-title-large">{t('Ti hanno invitato in una lega')}</h2>
+                <p className="text-body-medium text-on-surface-variant">{t('Per entrare tocca il pulsante e scegli il file della lega: serve a dare a Fantavvolo il permesso di aprirlo. Si fa una volta sola.')}</p>
+              </div>
+              <MascotImg kind="win" className="h-20 w-auto shrink-0" />
+            </div>
             <button className="btn btn-filled w-full" disabled={busy} onClick={() => void guard(() => app.joinLeague(invite, true))}>
               {busy ? <Spinner size={18} /> : <Folder size={18} />}{t('Scegli il file e unisciti')}
             </button>
@@ -181,7 +189,10 @@ export function Gate({ reconnect = false }: { reconnect?: boolean }) {
                   </ul>
                 </>
               ) : (
-                <p className="text-body-medium text-on-surface-variant">{tb('Nessuna lega trovata per <b>{email}</b>. Se ti aspetti un invito, chiedi a chi ha creato la lega di invitare questo indirizzo e poi cerca di nuovo.', { email: user?.email ?? t('questo account') })}</p>
+                <div className="flex items-center gap-3">
+                  <MascotImg kind="sad" className="h-20 w-auto shrink-0" />
+                  <p className="text-body-medium text-on-surface-variant">{tb('Nessuna lega trovata per <b>{email}</b>. Se ti aspetti un invito, chiedi a chi ha creato la lega di invitare questo indirizzo e poi cerca di nuovo.', { email: user?.email ?? t('questo account') })}</p>
+                </div>
               )}
               <button className={`btn ${leagues.length ? 'btn-text' : 'btn-tonal'} w-full`} disabled={busy} onClick={() => void search()}>{busy ? <Spinner size={18} /> : <RefreshCw size={18} />}{t('Cerca di nuovo')}</button>
               {pickerOk && !leagues.length && <button className="btn btn-text w-full !whitespace-normal" disabled={busy} onClick={() => void guard(() => app.joinLeague(null, true))}>{t('Scegli il file della lega condiviso con te')}</button>}

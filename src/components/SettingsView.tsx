@@ -19,6 +19,7 @@ import { APP_VERSION } from '../changelog'
 import { GameCard } from './GameCard'
 import { ABOUT, aboutLinks, privacyUrl, type AboutLinkId } from '../lib/about'
 import { GithubFilled, LinkedinFilled } from './BrandIcons'
+import { MascotImg } from './Mascots'
 import { Accordion, PageHeader, TextField } from './ui'
 import { askConfirm } from './Confirm'
 
@@ -150,11 +151,12 @@ function DriveSection() {
   return (
     <div className="space-y-3">
       <div className="flex items-center gap-3">
-        <span className={`flex h-11 w-11 items-center justify-center rounded-lg ${status === 'idle' ? 'bg-success-container text-on-success-container' : 'bg-surface-container-highest text-on-surface-variant'}`}>{status === 'offline' ? <CloudOff size={22} /> : <Cloud size={22} />}</span>
+        <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-lg ${status === 'idle' ? 'bg-success-container text-on-success-container' : 'bg-surface-container-highest text-on-surface-variant'}`}>{status === 'offline' ? <CloudOff size={22} /> : <Cloud size={22} />}</span>
         <div className="min-w-0 flex-1">
           <p className="font-medium">{t('Sincronizzazione Google Drive')}</p>
           <p className="truncate text-body-small text-on-surface-variant">{label}{lastSyncAt && status === 'idle' ? ` · ${timeAgo(lastSyncAt)}` : ''}</p>
         </div>
+        <MascotImg kind={status === 'idle' ? 'win' : mode === 'demo' ? 'boy' : ['offline', 'auth', 'error'].includes(status) ? 'sad' : 'whistle'} className="h-14 w-auto shrink-0" />
       </div>
       {mode === 'drive' && user?.email && <p className="flex items-center gap-2 text-body-medium text-on-surface-variant"><UserRound size={15} />{user.email}</p>}
       {mode === 'demo' && <p className="text-body-medium text-on-surface-variant">{t('I dati sono solo su questo dispositivo')}</p>}
