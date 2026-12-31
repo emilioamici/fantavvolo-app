@@ -37,8 +37,8 @@ const marks = (s: Score | undefined, ruleId: string): [string, ScoreEvent][] => 
 /** Quante volte un giocatore ha preso un bonus o malus. */
 export const eventCount = (s: Score | undefined, ruleId: string): number => (s?.events[ruleId] ?? 0) + marks(s, ruleId).length
 
-/** Segna un bonus o malus: chi lo riceve è per forza sceso in campo. */
-export const addEvent = (s: Score, ruleId: string, by?: string, now = Date.now()): Partial<Score> => ({ played: true, log: { ...s.log, [uid('e')]: { rule: ruleId, at: now, ...(by ? { by } : {}) } } })
+/** Segna un bonus o malus. A partita iniziata chi lo riceve è per forza sceso in campo; prima (`started` falso) non si sa ancora se giocherà. */
+export const addEvent = (s: Score, ruleId: string, by?: string, now = Date.now(), started = true): Partial<Score> => ({ ...(started ? { played: true } : {}), log: { ...s.log, [uid('e')]: { rule: ruleId, at: now, ...(by ? { by } : {}) } } })
 
 /** Toglie un bonus o malus: quel tocco preciso (`eventId`) o l'ultimo segnato. */
 export function removeEvent(s: Score, ruleId: string, eventId?: string): Partial<Score> {
@@ -49,23 +49,34 @@ export function removeEvent(s: Score, ruleId: string, eventId?: string): Partial
 }
 
 export interface FeedItem { id: string; playerId: string; rule: Rule; at: number; by?: string }
-/** I tocchi di una partita, dal più recente. */
+/** I tocchi di una partita, dal più recente. Di chi non gioca restano solo quelli segnati prima dell'inizio. */
 export function matchFeed(db: AppDatabase, m: Match): FeedItem[] {
   const rules = new Map(rulesFor(db, m).map((r) => [r.id, r]))
-  return db.scores.filter((s) => s.matchId === m.id && s.played)
-    .flatMap((s) => Object.entries(s.log ?? {}).flatMap(([id, e]): FeedItem[] => { const rule = rules.get(e.rule); return rule && !e.off ? [{ id, playerId: s.playerId, rule, at: e.at, by: e.by }] : [] }))
+  return db.scores.filter((s) => s.matchId === m.id)
+    .flatMap((s) => Object.entries(s.log ?? {}).flatMap(([id, e]): FeedItem[] => { const rule = rules.get(e.rule); return rule && !e.off && (s.played || e.at < m.at) ? [{ id, playerId: s.playerId, rule, at: e.at, by: e.by }] : [] }))
     .sort((a, b) => b.at - a.at || b.id.localeCompare(a.id))
 }
+
+/* ---------- voti ---------- */
+export const VOTE = { min: 1, max: 10, step: 0.5, start: 6 }
+/** Quanti giocatori scesi in campo aspettano ancora il voto. */
+export const missingVotes = (db: AppDatabase, m: Match): number => db.scores.filter((s) => s.matchId === m.id && s.played && s.vote === undefined && db.players.some((p) => p.id === s.playerId)).length
+/** Chiusa prima che ci fossero i voti: resta com'era, con i punti base. */
+const usesBase = (m: Match): boolean => !!m.publishedAt && !m.frozen?.votes
+/** Riaprendo una partita di prima dei voti, i punti base diventano il voto: i totali non cambiano finché non si corregge. */
+export const reopenedScore = (m: Match, s: Score): Partial<Score> => (usesBase(m) && s.played && s.vote === undefined ? { vote: s.base } : {})
 
 /** Perché la partita non si può ancora chiudere (`null` = si può). */
 export function closeProblem(db: AppDatabase, m: Match): string | null {
   if (!hasResult(m) || m.us === m.them) return t('Prima inserisci il risultato.')
-  return db.scores.some((s) => s.matchId === m.id && s.played) ? null : t('Prima indica chi ha giocato.')
+  if (!db.scores.some((s) => s.matchId === m.id && s.played)) return t('Prima indica chi ha giocato.')
+  const n = missingVotes(db, m)
+  return n === 0 ? null : n === 1 ? t('Manca il voto di 1 giocatore.') : t('Mancano i voti di {n} giocatori.', { n })
 }
 
 /* ---------- punti di un giocatore ---------- */
 export interface Part { rule: Rule; times: number; points: number }
-export interface PlayerPoints { base: number; parts: Part[]; total: number }
+export interface PlayerPoints { /** assente = voto ancora da dare */ vote?: number; /** solo nelle partite chiuse prima dei voti */ base?: number; parts: Part[]; total: number }
 
 const autoApplies = (r: Rule, m: Match): boolean => {
   if (!r.auto || !hasResult(m)) return false
@@ -73,15 +84,23 @@ const autoApplies = (r: Rule, m: Match): boolean => {
   return r.auto === 'win' ? won : r.auto === 'cleanWin' ? won && m.them === 0 : m.us! < m.them!
 }
 
-/** Punti base + bonus − malus; `null` se non è sceso in campo. */
-export function playerPoints(score: Score | undefined, match: Match, rules: Rule[]): PlayerPoints | null {
-  if (!score?.played) return null
+/** Bonus e malus presi, anche da chi non è (ancora) sceso in campo; quelli automatici solo a chi gioca. */
+export function eventParts(score: Score | undefined, match: Match, rules: Rule[]): Part[] {
   const parts: Part[] = []
   for (const rule of rules) {
-    const times = rule.auto ? (autoApplies(rule, match) ? 1 : 0) : eventCount(score, rule.id)
+    const times = rule.auto ? (score?.played && autoApplies(rule, match) ? 1 : 0) : eventCount(score, rule.id)
     if (times > 0) parts.push({ rule, times, points: round(rule.points * times) })
   }
-  return { base: score.base, parts, total: round(score.base + parts.reduce((s, p) => s + p.points, 0)) }
+  return parts
+}
+export const sumParts = (parts: Part[]): number => round(parts.reduce((s, p) => s + p.points, 0))
+
+/** Voto + bonus − malus; `null` se non è sceso in campo. Finché manca il voto contano solo bonus e malus. */
+export function playerPoints(score: Score | undefined, match: Match, rules: Rule[]): PlayerPoints | null {
+  if (!score?.played) return null
+  const parts = eventParts(score, match, rules)
+  const from = usesBase(match) ? { base: score.base } : { vote: score.vote }
+  return { ...from, parts, total: round((from.base ?? from.vote ?? 0) + sumParts(parts)) }
 }
 
 /** Punti di tutti i giocatori scesi in campo in una partita. */

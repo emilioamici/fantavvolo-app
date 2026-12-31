@@ -19,6 +19,18 @@ run(async (b) => {
   const mine = d.lineups.find((l) => l.matchId === next.id && l.memberId === 'm-0')
   ok(mine && mine.playerIds.includes('p-1') && !mine.playerIds.includes('p-0'), 'la formazione è salvata con il cambio')
 
+  // un malus prima della partita: non dice che ha giocato
+  await tab(p, 'Partite').click()
+  await p.getByRole('button', { name: /Asd Lungofiume/ }).click()
+  await p.getByRole('dialog').getByRole('button', { name: 'Bonus e malus' }).click()
+  await p.getByRole('button', { name: /^Davide Conti/ }).click()
+  await p.getByRole('button', { name: /^Dimentica la divisa/ }).click()
+  await p.waitForTimeout(400); await shot(p, 'prima-della-partita')
+  ok(await p.getByRole('button', { name: 'Davide Conti, −3' }).count() === 1, 'il malus prima della partita si vede')
+  d = await db()
+  ok(d.scores.find((s) => s.matchId === next.id && s.playerId === 'p-1')?.played === false, 'chi ha un malus prima della partita non risulta in campo')
+  await p.getByRole('dialog').getByRole('button', { name: 'Chiudi' }).click()
+
   // partita già iniziata: si va subito ai punteggi
   await tab(p, 'Partite').click()
   await p.getByRole('button', { name: 'Partita', exact: true }).click()
@@ -27,7 +39,7 @@ run(async (b) => {
   await p.waitForTimeout(400); await shot(p, 'partita-nuova')
   await p.getByRole('button', { name: 'Salva' }).click()
   await p.getByRole('button', { name: /Prova Volley/ }).click()
-  await p.getByRole('button', { name: 'Punteggi e chiusura' }).click()
+  await p.getByRole('button', { name: 'Voti e chiusura' }).click()
   const publish = p.getByRole('button', { name: 'Chiudi la partita' })
   ok(await publish.isDisabled(), 'senza risultato non si chiude')
   for (let i = 0; i < 3; i++) await p.getByRole('button', { name: 'Più: Avvolo Volley' }).click()
@@ -35,7 +47,10 @@ run(async (b) => {
   await p.getByRole('button', { name: /^Tommaso Riva/ }).click()
   await p.getByRole('button', { name: 'Più: Ace' }).click(); await p.getByRole('button', { name: 'Più: Ace' }).click()
   await p.getByRole('button', { name: 'Più: Battuta sbagliata' }).click()
-  // base 6, due ace +6, battuta −1, vittoria +2, 3–0 +1
+  ok(await publish.isDisabled() && await p.getByText('Mancano i voti di 12 giocatori.').count() === 1, 'senza voti non si chiude')
+  await shot(p, 'voti-da-dare')
+  for (const x of await p.getByRole('button', { name: /^Più: Voto di/ }).all()) await x.click()
+  // voto 6, due ace +6, battuta −1, vittoria +2, 3–0 +1
   ok(/14/.test(await p.getByRole('button', { name: /^Tommaso Riva/ }).innerText()), 'punti del giocatore: 6 + 6 − 1 + 2 + 1 = 14')
   await p.waitForTimeout(300); await shot(p, 'punteggi')
   await publish.click()
@@ -51,7 +66,7 @@ run(async (b) => {
   // rosa: nuovo giocatore e nuovo malus
   await tab(p, 'Rosa').click()
   await p.getByRole('button', { name: 'Giocatore', exact: true }).click()
-  await p.getByLabel('Nome', { exact: true }).fill('Ugo Prova'); await p.getByRole('button', { name: 'Più: Punti base' }).click()
+  await p.getByLabel('Nome', { exact: true }).fill('Ugo Prova')
   await p.getByRole('button', { name: 'Salva' }).click()
   await p.getByRole('button', { name: 'Bonus e malus' }).click()
   await p.waitForTimeout(400); await shot(p, 'bonus-malus')
@@ -59,7 +74,7 @@ run(async (b) => {
   await p.getByRole('dialog').getByRole('button', { name: 'Malus' }).click()
   await p.getByLabel('Nome', { exact: true }).fill('Rompe la rete'); await p.getByRole('button', { name: 'Salva' }).click()
   d = await db()
-  ok(d.players.some((x) => x.name === 'Ugo Prova' && x.base === 6.5), 'giocatore nuovo con i suoi punti base')
+  ok(d.players.some((x) => x.name === 'Ugo Prova'), 'giocatore nuovo')
   ok(d.rules.some((x) => x.name === 'Rompe la rete' && x.points === -1), 'malus nuovo con punti negativi')
   ok(errors.length === 0, 'nessun errore in pagina ' + errors.join(' | '))
 })

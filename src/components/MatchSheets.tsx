@@ -1,4 +1,4 @@
-import { ChevronDown, ClipboardList, LockOpen, Pencil, Radio, Shirt, Trash2 } from 'lucide-react'
+import { ChevronDown, ListPlus, ClipboardList, LockOpen, Pencil, Radio, Shirt, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import type { Match } from '../types'
 import { canScore, effectiveLineup, fmt, hasResult, isAdmin, isLive, isLocked, matchPoints, matchRanking, matchTitle, resultText } from '../lib/game'
@@ -53,6 +53,7 @@ function MatchDetail({ m }: { m: Match }) {
         <div className="flex flex-wrap gap-2">
           {!locked && me && <button type="button" className="btn btn-filled" onClick={() => goLineup(m.id)}><Shirt size={18} />{t('Formazione')}</button>}
           {canScore(me) && locked && !m.publishedAt && <ScoreButtons id={m.id} live={live} />}
+          {canScore(me) && !locked && <button type="button" className="btn btn-tonal" onClick={() => openSheet({ kind: 'live', id: m.id })}><ListPlus size={18} />{t('Bonus e malus')}</button>}
           {admin && m.publishedAt && <button type="button" className="btn btn-tonal" onClick={() => void askConfirm({ title: t('Riaprire la partita?'), text: t('Esce dalla classifica finché non la chiudi di nuovo. I punteggi inseriti restano.'), confirm: t('Riapri') }).then((yes) => { if (yes) { reopenMatch(m.id); openSheet({ kind: 'scores', id: m.id }) } })}><LockOpen size={18} />{t('Riapri e correggi')}</button>}
           {admin && !m.publishedAt && <button type="button" className="btn btn-tonal" onClick={() => openSheet({ kind: 'matchEdit', id: m.id })}><Pencil size={18} />{t('Modifica')}</button>}
           {admin && <button type="button" className="btn btn-text btn-danger" onClick={() => void askConfirm({ title: t('Eliminare la partita?'), text: t('Si cancellano anche formazioni e punteggi.'), confirm: t('Elimina'), danger: true }).then((yes) => { if (yes) { openSheet(null); deleteMatch(m.id) } })}><Trash2 size={18} />{t('Elimina')}</button>}
@@ -129,7 +130,7 @@ export function ScoreButtons({ id, live }: { id: string; live: boolean }) {
   return (
     <>
       <button type="button" className={`btn ${live ? 'btn-filled' : 'btn-tonal order-1'}`} onClick={() => openSheet({ kind: 'live', id })}><Radio size={18} />{t('Partita live')}</button>
-      <button type="button" className={`btn ${live ? 'btn-tonal' : 'btn-filled'}`} onClick={() => openSheet({ kind: 'scores', id })}><ClipboardList size={18} />{isAdmin(me) ? t('Punteggi e chiusura') : t('Punteggi')}</button>
+      <button type="button" className={`btn ${live ? 'btn-tonal' : 'btn-filled'}`} onClick={() => openSheet({ kind: 'scores', id })}><ClipboardList size={18} />{isAdmin(me) ? t('Voti e chiusura') : t('Voti e punteggi')}</button>
     </>
   )
 }

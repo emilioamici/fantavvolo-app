@@ -9,7 +9,7 @@ type Groups<T> = Record<string, readonly (keyof T)[]>
 /** Campi che più persone cambiano nello stesso momento: ogni gruppo si unisce per conto suo, gli altri seguono l'elemento più recente. */
 export const MEMBER_GROUPS: Groups<Member> = { role: ['admin', 'manager'] }
 export const MATCH_GROUPS: Groups<Match> = { result: ['us', 'them'], closed: ['publishedAt', 'frozen'] }
-export const SCORE_GROUPS: Groups<Score> = { played: ['played'], base: ['base'], events: ['events'] }
+export const SCORE_GROUPS: Groups<Score> = { played: ['played'], base: ['base'], vote: ['vote'], events: ['events'] }
 
 const stampOf = (x: Stamped, group: string): number => x.stamps?.[group] ?? x.updatedAt
 

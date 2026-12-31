@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import type { AppDatabase, Lineup, Match, Member, Player, Rule, Score, Settings } from '../types'
 import { applyTheme, getTheme, setTheme as setStoredTheme, type Theme } from '../lib/theme'
 import { MEMBER_COLORS, createDemoDb, createEmptyDb } from '../lib/demo'
-import { addEvent, captainFor, isLocked, pairId, removeEvent, uid, type Draft } from '../lib/game'
+import { addEvent, captainFor, closeProblem, isLocked, pairId, removeEvent, reopenedScore, uid, type Draft } from '../lib/game'
 import { MATCH_GROUPS, MEMBER_GROUPS, SCORE_GROUPS, mergeDb, sameContent, touch } from '../lib/merge'
 import * as drive from '../services/googleDriveService'
 import { hasSession } from '../services/broker'
@@ -117,11 +117,11 @@ interface Ctx {
   deleteMatch: (id: string) => void
   /** Set vinti e persi. */
   setResult: (id: string, us: number, them: number) => void
-  /** Chiude la partita: i punti vanno alle squadre, contano per la classifica e parte la notifica. */
-  closeMatch: (id: string) => void
+  /** Chiude la partita: i punti vanno alle squadre, contano per la classifica e parte la notifica. false se manca ancora qualcosa (risultato, voti…). */
+  closeMatch: (id: string) => boolean
   /** Riapre una partita chiusa per correggerla. */
   reopenMatch: (id: string) => void
-  saveScore: (matchId: string, playerId: string, patch: Partial<Pick<Score, 'played' | 'base'>>) => void
+  saveScore: (matchId: string, playerId: string, patch: Partial<Pick<Score, 'played' | 'vote'>>) => void
   /** Segna un bonus o malus a un giocatore. */
   markEvent: (matchId: string, playerId: string, ruleId: string) => void
   /** Toglie un bonus o malus: quel tocco preciso o l'ultimo. */
@@ -474,9 +474,19 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const closeMatch: Ctx['closeMatch'] = (id) => {
     const d = dbRef.current
     const m = d.matches.find((x) => x.id === id)
-    if (m && !m.publishedAt) editMatch(id, { publishedAt: Date.now(), frozen: { rules: d.rules, captain: captainFor(d, { ...m, frozen: null }) } })
+    if (!m || m.publishedAt || closeProblem(d, m)) return false
+    editMatch(id, { publishedAt: Date.now(), frozen: { rules: d.rules, captain: captainFor(d, { ...m, frozen: null }), votes: true } })
+    return true
   }
-  const reopenMatch: Ctx['reopenMatch'] = (id) => editMatch(id, { publishedAt: null, frozen: null })
+  const reopenMatch: Ctx['reopenMatch'] = (id) => {
+    const m = dbRef.current.matches.find((x) => x.id === id)
+    if (!m) return
+    mutate((d) => ({
+      ...d,
+      matches: d.matches.map((x) => (x.id === id ? touch(x, { publishedAt: null, frozen: null, by: meRef.current?.id }, MATCH_GROUPS) : x)),
+      scores: d.scores.map((s) => { const patch = s.matchId === id ? reopenedScore(m, s) : {}; return patch.vote === undefined ? s : touch(s, patch, SCORE_GROUPS) }),
+    }))
+  }
 
   /** Una partita chiusa non si tocca: un altro admin può averla chiusa mentre si segnava. */
   const editScore = (matchId: string, playerId: string, change: (s: Score) => Partial<Score>) => {
@@ -487,7 +497,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
     })
   }
   const saveScore: Ctx['saveScore'] = (matchId, playerId, patch) => editScore(matchId, playerId, () => patch)
-  const markEvent: Ctx['markEvent'] = (matchId, playerId, ruleId) => editScore(matchId, playerId, (s) => addEvent(s, ruleId, meRef.current?.id))
+  const markEvent: Ctx['markEvent'] = (matchId, playerId, ruleId) => {
+    const now = Date.now()
+    const started = now >= (dbRef.current.matches.find((m) => m.id === matchId)?.at ?? 0)
+    editScore(matchId, playerId, (s) => addEvent(s, ruleId, meRef.current?.id, now, started))
+  }
   const unmarkEvent: Ctx['unmarkEvent'] = (matchId, playerId, ruleId, eventId) => editScore(matchId, playerId, (s) => removeEvent(s, ruleId, eventId))
 
   const saveLineup: Ctx['saveLineup'] = (matchId, draft) => {
