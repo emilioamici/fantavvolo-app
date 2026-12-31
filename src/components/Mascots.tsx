@@ -1,7 +1,8 @@
 /** Mascotte di pallavolo di Fantavvolo. Per cambiarle basta sostituire i file in public/brand (stesso nome) e, per l'icona, scripts/gen-icons.py. */
-export type Mascot = 'boy' | 'girl' | 'face' | 'faceF' | 'bust' | 'bustF' | 'coach'
+export type Mascot = 'boy' | 'girl' | 'face' | 'faceF' | 'bust' | 'bustF' | 'coach' | 'spike' | 'serveF' | 'trophyF' | 'dig'
 const FILE: Record<Mascot, string> = {
   boy: 'volley', girl: 'volley-f', face: 'volley-face', faceF: 'volley-f-face', bust: 'volley-bust', bustF: 'volley-f-bust', coach: 'coach-bust',
+  spike: 'volley-spike', serveF: 'volley-f-serve', trophyF: 'volley-f-trophy', dig: 'volley-dig',
 }
 
 export function MascotImg({ kind, className = '' }: { kind: Mascot; className?: string }) {

@@ -8,6 +8,7 @@ import { useApp } from '../store/AppContext'
 import { useUi } from '../store/UiContext'
 import { t } from '../i18n'
 import { HeaderActions } from './Chrome'
+import { MascotImg } from './Mascots'
 import { Rank } from './parts'
 import { Avatar, EmptyState, PageHeader } from './ui'
 
@@ -30,19 +31,22 @@ export function HomeView() {
         {admin && <Setup />}
 
         {next ? (
-          <section className="rounded-xl bg-primary-container p-5 text-on-primary-container" aria-label={t('Prossima partita')}>
-            <p className="text-label-large">{t('Prossima partita')}</p>
-            <h2 className="mt-1 text-headline-small font-semibold">{matchTitle(db, next)}</h2>
-            <p className="text-body-medium">{whenText(next.at)}{next.place ? ` · ${next.place}` : ''}</p>
-            <p className="mt-4 text-display-small font-semibold tabular-nums">{countdown(next.lockAt - now)}</p>
-            <p className="text-body-medium">{t('alla chiusura delle formazioni')}</p>
-            <p className="mt-4 flex items-center gap-2 text-body-medium">
-              {eff && !eff.inherited ? <><Check size={18} aria-hidden />{t('Formazione schierata')}</> : eff ? t('Se non la cambi, vale l’ultima formazione.') : t('Non hai ancora una formazione.')}
-            </p>
-            {me && <button type="button" className="btn btn-large mt-3 w-full bg-on-primary-container text-primary-container" onClick={() => goLineup(next.id)}><Shirt size={20} />{eff && !eff.inherited ? t('Modifica la formazione') : t('Schiera la formazione')}</button>}
+          <section className="relative overflow-hidden rounded-xl bg-primary-container p-5 text-on-primary-container" aria-label={t('Prossima partita')}>
+            <MascotImg kind="spike" className="absolute right-2 top-3 h-28 w-auto opacity-95 sm:h-36" />
+            <div className="relative pr-20 sm:pr-28">
+              <p className="text-label-large">{t('Prossima partita')}</p>
+              <h2 className="mt-1 text-headline-small font-semibold">{matchTitle(db, next)}</h2>
+              <p className="text-body-medium">{whenText(next.at)}{next.place ? ` · ${next.place}` : ''}</p>
+              <p className="mt-4 text-display-small font-semibold tabular-nums">{countdown(next.lockAt - now)}</p>
+              <p className="text-body-medium">{t('alla chiusura delle formazioni')}</p>
+              <p className="mt-4 flex items-center gap-2 text-body-medium">
+                {eff && !eff.inherited ? <><Check size={18} aria-hidden />{t('Formazione schierata')}</> : eff ? t('Se non la cambi, vale l’ultima formazione.') : t('Non hai ancora una formazione.')}
+              </p>
+            </div>
+            {me && <button type="button" className="btn btn-large relative mt-3 w-full bg-on-primary-container text-primary-container" onClick={() => goLineup(next.id)}><Shirt size={20} />{eff && !eff.inherited ? t('Modifica la formazione') : t('Schiera la formazione')}</button>}
           </section>
         ) : !waiting.length && (
-          <EmptyState title={t('Nessuna partita in programma')} text={admin ? t('Aggiungi la prossima partita per aprire le formazioni.') : t('Appena chi organizza ne aggiunge una, la trovi qui.')}
+          <EmptyState mascot="spike" title={t('Nessuna partita in programma')} text={admin ? t('Aggiungi la prossima partita per aprire le formazioni.') : t('Appena chi organizza ne aggiunge una, la trovi qui.')}
             action={admin && <button type="button" className="btn btn-filled" onClick={() => openSheet({ kind: 'matchEdit' })}><CalendarPlus size={18} />{t('Nuova partita')}</button>} />
         )}
 
@@ -86,16 +90,19 @@ function LastRound({ id }: { id: string }) {
   const ranking = matchRanking(db, m)
   const mine = ranking.find((r) => r.member.id === me?.id)
   return (
-    <button type="button" className="card block w-full p-4 text-left" onClick={() => openSheet({ kind: 'match', id })}>
-      <span className="flex items-center justify-between text-label-large text-on-surface-variant">{t('Ultima giornata')}<ArrowRight size={18} aria-hidden /></span>
-      <span className="block text-title-large">{matchTitle(db, m)} {resultText(m)}</span>
-      <span className="mt-2 flex items-end gap-3">
-        {mine && <span className="text-display-small font-semibold tabular-nums text-primary">{fmt(mine.result.total)}</span>}
-        <span className="pb-1 text-body-medium text-on-surface-variant">
-          {mine && <span className="block">{t('i tuoi punti, {pos}º posto', { pos: mine.rank })}</span>}
-          {ranking[0] && mine?.rank !== 1 && <span className="block">{t('Vince {squad} con {n}', { squad: ranking[0].member.squad, n: fmt(ranking[0].result.total) })}</span>}
+    <button type="button" className="card flex w-full items-center gap-3 p-4 text-left" onClick={() => openSheet({ kind: 'match', id })}>
+      <span className="min-w-0 flex-1">
+        <span className="flex items-center justify-between text-label-large text-on-surface-variant">{t('Ultima giornata')}<ArrowRight size={18} aria-hidden /></span>
+        <span className="block text-title-large">{matchTitle(db, m)} {resultText(m)}</span>
+        <span className="mt-2 flex items-end gap-3">
+          {mine && <span className="text-display-small font-semibold tabular-nums text-primary">{fmt(mine.result.total)}</span>}
+          <span className="pb-1 text-body-medium text-on-surface-variant">
+            {mine && <span className="block">{t('i tuoi punti, {pos}º posto', { pos: mine.rank })}</span>}
+            {ranking[0] && mine?.rank !== 1 && <span className="block">{t('Vince {squad} con {n}', { squad: ranking[0].member.squad, n: fmt(ranking[0].result.total) })}</span>}
+          </span>
         </span>
       </span>
+      <MascotImg kind="trophyF" className="h-24 w-auto shrink-0" />
     </button>
   )
 }
