@@ -12,7 +12,7 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
-    version: '1.8.0', date: '2026-12-31',
+    version: '1.9.0', date: '2026-12-31',
     title: { it: 'Admin e gestore lega', en: 'Admin and league manager' },
     items: [
       { it: 'Nuovo ruolo «Gestore lega»: inserisce solo risultati, bonus e malus, anche in Partita live. L’admin fa tutto, compreso chiudere le partite.', en: 'New “League manager” role: they only enter results, bonuses and penalties, including in Live match. Admins do everything, including closing matches.' },
