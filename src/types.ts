@@ -12,6 +12,8 @@ export interface Member {
   /** nome della fantasquadra */
   squad: string
   color: string
+  /** logo della fantasquadra (immagine compressa in data URL) */
+  logo?: string
   email?: string
   /** organizzatore: gestisce rosa, bonus e malus, partite, punteggi e impostazioni della lega */
   admin?: boolean

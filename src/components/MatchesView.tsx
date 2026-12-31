@@ -4,6 +4,7 @@ import { useApp } from '../store/AppContext'
 import { useUi } from '../store/UiContext'
 import { t } from '../i18n'
 import { Fab, HeaderActions } from './Chrome'
+import { MascotImg } from './Mascots'
 import { MatchCard } from './parts'
 import { EmptyState, PageHeader } from './ui'
 
@@ -16,10 +17,13 @@ export function MatchesView() {
   return (
     <div>
       <PageHeader title={t('Partite')} subtitle={db.settings.teamName} right={<HeaderActions />} />
-      {!db.matches.length && <EmptyState title={t('Il calendario è vuoto')} text={isAdmin(me) ? t('Aggiungi la prossima partita per aprire le formazioni.') : t('Appena chi organizza ne aggiunge una, la trovi qui.')} />}
-      {[{ title: t('Da giocare'), list: upcoming }, { title: t('Giocate'), list: played }].map(({ title, list }) => list.length > 0 && (
+      {!db.matches.length && <EmptyState mascot="dig" title={t('Il calendario è vuoto')} text={isAdmin(me) ? t('Aggiungi la prossima partita per aprire le formazioni.') : t('Appena chi organizza ne aggiunge una, la trovi qui.')} />}
+      {[{ title: t('Da giocare'), list: upcoming, mascot: true }, { title: t('Giocate'), list: played, mascot: false }].map(({ title, list, mascot }) => list.length > 0 && (
         <section key={title}>
-          <h2 className="section-label">{title}</h2>
+          <div className="flex items-end justify-between">
+            <h2 className="section-label">{title}</h2>
+            {mascot && <MascotImg kind="dig" className="-mb-1 h-16 w-auto" />}
+          </div>
           <div className="space-y-2">{list.map((m) => <MatchCard key={m.id} match={m} now={now} onClick={() => openSheet({ kind: 'match', id: m.id })} />)}</div>
         </section>
       ))}

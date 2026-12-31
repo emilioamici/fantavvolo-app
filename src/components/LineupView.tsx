@@ -26,7 +26,7 @@ export function LineupView() {
   if (!match) {
     return (
       <div>{header}
-        <EmptyState mascot="girl" title={t('Nessuna formazione da schierare')} text={t('Si apre quando c’è una partita in programma.')}
+        <EmptyState mascot="serveF" title={t('Nessuna formazione da schierare')} text={t('Si apre quando c’è una partita in programma.')}
           action={isAdmin(me) && <button type="button" className="btn btn-filled" onClick={() => openSheet({ kind: 'matchEdit' })}>{t('Nuova partita')}</button>} />
       </div>
     )
@@ -72,19 +72,24 @@ function Editor({ matchId }: { matchId: string }) {
     setEdited(null); notify(t('Formazione schierata 🏐'))
   }
 
-  if (!players.length) return <EmptyState title={t('La rosa è ancora vuota.')} text={t('Chi organizza deve prima aggiungere i giocatori.')} />
+  if (!players.length) return <EmptyState mascot="coach" title={t('La rosa è ancora vuota.')} text={t('Chi organizza deve prima aggiungere i giocatori.')} />
   return (
     <>
       <Court chosen={chosen} draft={d} size={size} reserve={players.find((p) => p.id === d.reserveId)} onRemove={toggle} />
 
       <div className="card mt-3 p-4">
-        <div className="flex items-baseline justify-between"><span className="text-title-small">{t('Crediti')}</span><span className={`text-title-medium tabular-nums ${cost > budget ? 'text-error' : ''}`}>{fmt(cost)} / {fmt(budget)}</span></div>
-        <div className="mt-2 h-2 overflow-hidden rounded-full bg-surface-container-highest" role="progressbar" aria-label={t('Crediti')} aria-valuenow={cost} aria-valuemin={0} aria-valuemax={budget}>
-          <div className={`h-full rounded-full transition-all ${cost > budget ? 'bg-error' : 'bg-primary'}`} style={{ width: `${Math.min(100, (cost / Math.max(1, budget)) * 100)}%` }} />
+        <div className="flex items-center gap-3">
+          <div className="min-w-0 flex-1">
+            <div className="flex items-baseline justify-between"><span className="text-title-small">{t('Crediti')}</span><span className={`text-title-medium tabular-nums ${cost > budget ? 'text-error' : ''}`}>{fmt(cost)} / {fmt(budget)}</span></div>
+            <div className="mt-2 h-2 overflow-hidden rounded-full bg-surface-container-highest" role="progressbar" aria-label={t('Crediti')} aria-valuenow={cost} aria-valuemin={0} aria-valuemax={budget}>
+              <div className={`h-full rounded-full transition-all ${cost > budget ? 'bg-error' : 'bg-primary'}`} style={{ width: `${Math.min(100, (cost / Math.max(1, budget)) * 100)}%` }} />
+            </div>
+            <p className="mt-2 text-body-medium text-on-surface-variant" role="status">
+              {problems.length ? problems.join(' · ') : dirty || eff?.inherited || !eff ? t('Tutto a posto: puoi schierarla.') : t('Formazione schierata')}
+            </p>
+          </div>
+          <MascotImg kind="serveF" className="h-20 w-auto shrink-0" />
         </div>
-        <p className="mt-3 text-body-medium text-on-surface-variant" role="status">
-          {problems.length ? problems.join(' · ') : dirty || eff?.inherited || !eff ? t('Tutto a posto: puoi schierarla.') : t('Formazione schierata')}
-        </p>
         <div className="mt-3 flex gap-2">
           <button type="button" className="btn btn-filled flex-1" disabled={problems.length > 0 || (!dirty && !!eff && !eff.inherited)} onClick={save}><Save size={18} />{t('Schiera')}</button>
           {dirty && <button type="button" className="btn btn-text" onClick={() => setEdited(null)}><RotateCcw size={18} />{t('Annulla')}</button>}

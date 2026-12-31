@@ -5,6 +5,7 @@ import { useApp } from '../store/AppContext'
 import { useUi } from '../store/UiContext'
 import { t } from '../i18n'
 import { HeaderActions } from './Chrome'
+import { MascotImg } from './Mascots'
 import { PlayerLine, Rank } from './parts'
 import { Avatar, EmptyState, PageHeader, Segmented } from './ui'
 
@@ -13,14 +14,27 @@ export function RankingView() {
   const { openSheet } = useUi()
   const [view, setView] = useState<'squads' | 'players'>('squads')
   const rounds = publishedMatches(db).length
+  const table = standings(db)
+  const leader = table[0]
   return (
     <div>
       <PageHeader title={t('Classifica')} subtitle={rounds === 1 ? t('Dopo 1 giornata') : t('Dopo {n} giornate', { n: rounds })} right={<HeaderActions />} />
       <Segmented value={view} options={[{ id: 'squads', label: t('Fantasquadre') }, { id: 'players', label: t('Giocatori') }]} onChange={setView} />
-      {rounds === 0 ? <EmptyState className="card mt-4" title={t('Si parte da zero')} text={t('La classifica compare dopo la prima giornata pubblicata.')} />
+      {rounds === 0 ? <EmptyState className="card mt-4" mascot="trophyF" title={t('Si parte da zero')} text={t('La classifica compare dopo la prima giornata pubblicata.')} />
         : view === 'squads' ? (
-          <ol className="mt-4 space-y-2">
-            {standings(db).map((s) => (
+          <>
+            {leader && (
+              <div className="mt-4 flex items-center gap-3 rounded-xl bg-tertiary-container p-4 text-on-tertiary-container">
+                <MascotImg kind="trophyF" className="h-20 w-auto shrink-0" />
+                <div className="min-w-0 flex-1">
+                  <p className="text-label-medium">{t('In testa')}</p>
+                  <p className="truncate text-title-large font-semibold">{leader.member.squad}</p>
+                  <p className="text-body-medium tabular-nums">{t('{n} punti', { n: fmt(leader.total) })}</p>
+                </div>
+              </div>
+            )}
+            <ol className="mt-3 space-y-2">
+              {table.map((s) => (
               <li key={s.member.id}>
                 <button type="button" onClick={() => openSheet({ kind: 'member', id: s.member.id })} className={`flex w-full items-center gap-3 rounded-md p-3 text-left ${s.member.id === me?.id ? 'bg-secondary-container text-on-secondary-container' : 'bg-surface-container'}`}>
                   <Rank n={s.rank} /><Avatar member={s.member} size={40} />
@@ -35,6 +49,7 @@ export function RankingView() {
               </li>
             ))}
           </ol>
+          </>
         ) : (
           <ol className="mt-4 space-y-2">
             {playerStats(db).map((s) => (

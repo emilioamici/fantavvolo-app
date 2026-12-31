@@ -8,10 +8,10 @@ import { useUi } from '../store/UiContext'
 import { t } from '../i18n'
 import { askConfirm } from './Confirm'
 import { MascotImg } from './Mascots'
-import { Jersey, breakdown } from './parts'
+import { Jersey, SquadLogoPicker, breakdown } from './parts'
 import type { SheetProps } from './MatchSheets'
 import { autoLabel } from './RosterView'
-import { Avatar, Segmented, SelectField, Sheet, SheetSave, Stepper, TextField, Toggle } from './ui'
+import { Segmented, SelectField, Sheet, SheetSave, SquadLogo, Stepper, TextField, Toggle } from './ui'
 
 const Row = ({ label, children }: { label: string; children: React.ReactNode }) => <div className="flex min-h-12 items-center justify-between gap-3"><span className="text-body-large">{label}</span>{children}</div>
 const Remove = ({ label, onClick }: { label: string; onClick: () => void }) => <button type="button" className="btn btn-outlined btn-danger w-full" onClick={onClick}><Trash2 size={18} />{label}</button>
@@ -155,7 +155,7 @@ export function MemberSheet({ open, id, onClose }: SheetProps) {
     <Sheet open={open && !!m} onClose={onClose} title={m?.squad ?? ''}>
       {m && (
         <div className="space-y-4">
-          <div className="flex items-center gap-3"><Avatar member={m} size={48} /><div><p className="text-title-medium">{m.name}</p><p className="text-body-medium text-on-surface-variant">{t('Punti giornata per giornata')}</p></div></div>
+          <div className="flex items-center gap-3"><SquadLogo member={m} size={52} /><div><p className="text-title-medium">{m.name}</p><p className="text-body-medium text-on-surface-variant">{t('Punti giornata per giornata')}</p></div></div>
           <ul className="space-y-1">
             {[...rounds].reverse().map(({ match, r }) => (
               <li key={match.id}>
@@ -184,12 +184,15 @@ function MemberForm({ m, onClose }: { m?: Member; onClose: () => void }) {
   const [name, setName] = useState(m?.name ?? '')
   const [squad, setSquad] = useState(m?.squad ?? '')
   const [color, setColor] = useState(m?.color ?? MEMBER_COLORS[db.members.length % MEMBER_COLORS.length])
+  const [logo, setLogo] = useState<string | undefined>(m?.logo)
   const [admin, setAdmin] = useState(!!m?.admin)
   const boss = isAdmin(me)
   const lastAdmin = !!m?.admin && db.members.filter((x) => x.admin).length === 1
+  const squadFallback = squad.trim() || (name.trim() ? t('Squadra di {name}', { name: name.trim() }) : '?')
   return (
     <div className="space-y-4">
-      <SheetSave label={t('Salva il partecipante')} disabled={!name.trim()} onClick={() => { upsertMember({ ...(m ? { id: m.id } : {}), name: name.trim(), squad: squad.trim() || t('Squadra di {name}', { name: name.trim() }), color, admin: admin || undefined }); onClose() }} />
+      <SheetSave label={t('Salva il partecipante')} disabled={!name.trim()} onClick={() => { upsertMember({ ...(m ? { id: m.id } : {}), name: name.trim(), squad: squad.trim() || t('Squadra di {name}', { name: name.trim() }), color, logo, admin: admin || undefined }); onClose() }} />
+      <SquadLogoPicker logo={logo} squad={squadFallback} color={color} onChange={setLogo} />
       <TextField label={t('Nome')} value={name} onChange={(e) => setName(e.target.value)} />
       <TextField label={t('Nome della fantasquadra')} value={squad} onChange={(e) => setSquad(e.target.value)} />
       <div role="radiogroup" aria-label={t('Colore')} className="flex flex-wrap gap-2">
