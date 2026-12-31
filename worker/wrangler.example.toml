@@ -2,6 +2,8 @@
 name = "fantavvolo-push"
 main = "src/index.ts"
 compatibility_date = "2025-01-01"
+# Dominio personalizzato (facoltativo): la zona deve essere su Cloudflare; il record DNS lo crea il deploy
+# routes = [{ pattern = "fantavvolo-api.duoapps.it", custom_domain = true }]
 
 [vars]
 # Origine del sito (solo schema + dominio, senza /fantavvolo-app). Più origini separate da virgola.

@@ -50,11 +50,11 @@ node e2e/matchday.cjs [cartella-screenshot]   # anche tabs.cjs e drive.cjs
 | `VITE_PUSH_URL`, `VITE_VAPID_PUBLIC_KEY` | notifiche push, accesso persistente e ingresso senza selettore ([worker/README.md](worker/README.md)) |
 
 ### Google Cloud
-Puoi riusare il progetto delle altre app o crearne uno nuovo:
+Meglio un progetto dedicato: nome, home page e privacy della schermata di accesso valgono per tutto il progetto.
 1. Abilita **Google Drive API** e **Google Picker API**.
 2. Schermata di consenso: ambito `https://www.googleapis.com/auth/drive.file` (l'app vede solo i suoi file). Pubblica l'app, altrimenti ogni partecipante va aggiunto tra gli utenti di prova.
 3. Client OAuth *Applicazione web* con origini `https://<utente>.github.io` e `http://localhost:5173`.
-4. Per il selettore: una chiave API limitata a Google Picker API e al referrer del sito; l'App ID è il numero del progetto.
+4. Per il selettore: una chiave API limitata a Google Picker API e ai referrer del sito e di `https://docs.google.com/*` (il selettore gira lì); l'App ID è il numero del progetto.
 
 ## Inviti
 *Impostazioni → Lega e partecipanti → Invita a giocare*: una o più email Google. Ognuno riceve accesso al file e il link; il link si può condividere anche sul gruppo della squadra, ma entra solo chi è stato invitato. Il file sta in `_duoDB/fantavvolo/fantavvolo-db.json` nel Drive di chi crea la lega.
