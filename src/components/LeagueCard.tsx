@@ -31,6 +31,8 @@ export function LeagueCard() {
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
   const [info, setInfo] = useState('')
+  /** invitati che non trovano ancora la lega: l'invito è partito, il server no */
+  const [waiting, setWaiting] = useState<string[]>([])
   const [bridge, setBridge] = useState(false)
   useEffect(() => { void bridgeAvailable().then(setBridge) }, [])
   const [perms, setPerms] = useState<drive.DrivePermission[]>([])
@@ -49,18 +51,25 @@ export function LeagueCard() {
 
   /** una o più email, separate da virgola, spazio o a capo */
   const emails = [...new Set(email.split(/[\s,;]+/).map((x) => x.trim()).filter(Boolean))]
+  const open = async (sent: string[]) => {
+    if (await app.openToInvited()) { setWaiting([]); setInfo(t('Invito inviato a {email}. Accede all’app con quell’account Google e trova già la lega.', { email: sent.join(', ') })) }
+    else setWaiting(sent)
+  }
+  const retry = async () => { setBusy(true); try { await open(waiting) } finally { setBusy(false) } }
   const invite = async () => {
     setBusy(true); setErr(''); setInfo('')
     const sent: string[] = []
     try {
       for (const mail of emails) { await app.shareWith(mail, emails.length === 1 ? name : undefined); sent.push(mail) }
-      setInfo(t('Invito inviato a {email}. Deve accedere all’app con quell’account Google.', { email: sent.join(', ') }))
       setEmail(''); setName('')
       if (fileId) setPerms(await drive.listPermissions(fileId))
     } catch (e) {
       setErr(e instanceof Error ? e.message : t('Operazione non riuscita'))
       setEmail(emails.filter((x) => !sent.includes(x)).join(', ')) // restano solo quelle da rimandare
-    } finally { setBusy(false) }
+    } finally {
+      if (sent.length) await open([...new Set([...waiting, ...sent])])
+      setBusy(false)
+    }
   }
   const shareLink = async () => {
     if (!fileId) return
@@ -124,10 +133,16 @@ export function LeagueCard() {
             <TextField inputMode="email" autoCorrect="off" autoCapitalize="none" label={t('Email Google (anche più di una)')} value={email} onChange={(e) => setEmail(e.target.value)} />
             {emails.length < 2 && <TextField label={t('Nome (facoltativo)')} value={name} onChange={(e) => setName(e.target.value)} />}
             <button className="btn btn-filled w-full" disabled={busy || emails.length === 0 || !emails.every(validEmail)} onClick={() => void invite()}>{t('Invia invito')}</button>
+            {waiting.length > 0 && (
+              <div className="notice space-y-2">
+                <p>{t('Invito inviato a {email}, ma la lega non è ancora pronta per chi accede: il server non risponde.', { email: waiting.join(', ') })}</p>
+                <button className="btn btn-tonal w-full" disabled={busy} onClick={() => void retry()}>{t('Riprova')}</button>
+              </div>
+            )}
             <button className="btn btn-tonal w-full" onClick={() => void shareLink()}><Share2 size={18} />{t('Condividi il link d’invito')}</button>
           </div>
           {bridge && !app.persistent && <p className="mt-2 notice text-body-small">{t('Per far entrare gli invitati senza il selettore di Google attiva l’accesso persistente (Sincronizzazione e account).')}</p>}
-          <p className="mt-2 text-body-small text-on-surface-variant">{tb('L’invito dà accesso al database su Drive e arriva per email. Il link puoi mandarlo anche sul gruppo della squadra, ma entra solo chi hai invitato qui. Se l’app Google è in modalità <b>Testing</b>, aggiungi le email anche tra gli <b>utenti di prova</b> in Google Cloud Console.')}</p>
+          <p className="mt-2 text-body-small text-on-surface-variant">{tb('Chi inviti accede con quell’account Google e trova già la lega. Riceve anche un’email con il link, che puoi mandare sul gruppo della squadra, ma entra solo chi hai invitato qui. Se l’app Google è in modalità <b>Testing</b>, aggiungi le email anche tra gli <b>utenti di prova</b> in Google Cloud Console.')}</p>
         </Box>
       ) : (
         <p className="notice text-body-small">{t('Solo chi ha creato la lega ({owner}) può invitare.', { owner })}</p>

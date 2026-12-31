@@ -12,10 +12,18 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
-    version: '1.1.1', date: '2026-12-31',
+    version: '1.1.3', date: '2026-12-31',
     title: { it: 'LinkedIn e GitHub nelle info', en: 'LinkedIn and GitHub in the app info' },
     items: [
       { it: 'In Impostazioni → Info sull’app trovi i link a LinkedIn e GitHub di chi ha creato l’app; GitHub prende il posto di Instagram.', en: 'Settings → About the app now links to the creator’s LinkedIn and GitHub; GitHub replaces Instagram.' },
+    ],
+  },
+  {
+    version: '1.1.2', date: '2026-12-31',
+    title: { it: 'Inviti senza link', en: 'Invitations without the link' },
+    items: [
+      { it: 'Chi inviti accede con Google e trova già la lega, anche senza aprire il link. Se il server non risponde, l’app te lo dice e puoi riprovare.', en: 'People you invite sign in with Google and find the league already there, even without opening the link. If the server doesn’t respond, the app tells you and you can retry.' },
+      { it: 'Chi accede subito dopo l’invito non compare più due volte tra i partecipanti.', en: 'People who sign in right after being invited no longer appear twice among the participants.' },
     ],
   },
   {
