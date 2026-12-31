@@ -12,6 +12,15 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '1.4.0', date: '2026-12-31',
+    title: { it: 'Guida iniziale', en: 'Getting started guide' },
+    items: [
+      { it: 'Alla prima apertura una breve guida spiega come si gioca e come entrare in una lega.', en: 'The first time you open the app, a short guide explains how to play and how to join a league.' },
+      { it: 'La guida mostra come aggiungere Fantavvolo alla schermata Home su iPhone, Android e computer. Dove il browser lo permette basta un tocco.', en: 'The guide shows how to add Fantavvolo to your Home Screen on iPhone, Android and computer. Where the browser allows it, one tap is enough.' },
+      { it: 'La ritrovi quando vuoi in Impostazioni → Info sull’app → Guida iniziale.', en: 'You can reopen it any time from Settings → About the app → Getting started guide.' },
+    ],
+  },
+  {
     version: '1.3.0', date: '2026-12-31',
     title: { it: 'Scegli la tua lega', en: 'Choose your league' },
     items: [

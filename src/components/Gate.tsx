@@ -10,6 +10,7 @@ import { infoUrl, privacyUrl, termsUrl } from '../lib/about'
 import { tb } from '../i18n/rich'
 import { useApp } from '../store/AppContext'
 import { MascotImg } from './Mascots'
+import { openWalkthrough } from './Walkthrough'
 import { Spinner, TextField } from './ui'
 
 type Phase = 'login' | 'choose' | 'invite'
@@ -133,7 +134,10 @@ export function Gate({ reconnect = false }: { reconnect?: boolean }) {
                 <button className="btn btn-text w-full !whitespace-normal" disabled={busy} onClick={() => app.disconnect()}>{t('Scollega questa lega')}</button>
               </>
             ) : (
-              <button className="btn btn-text w-full !whitespace-normal" disabled={busy} onClick={() => app.setDemoSkipped(true)}>{t('Prova senza accedere (demo)')}</button>
+              <>
+                <button className="btn btn-text w-full !whitespace-normal" disabled={busy} onClick={() => app.setDemoSkipped(true)}>{t('Prova senza accedere (demo)')}</button>
+                <button className="btn btn-text w-full !whitespace-normal" disabled={busy} onClick={openWalkthrough}>{t('Come si gioca e come installarla')}</button>
+              </>
             )}
           </>
         )}

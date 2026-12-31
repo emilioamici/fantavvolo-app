@@ -10,15 +10,17 @@ const ok = (c, msg) => { console.log(c ? 'OK  ' : 'FAIL', msg); if (!c) process.
 /**
  * Apre una pagina dell'app. Con `demo: true` (predefinito) entra subito nella demo locale, senza account Google,
  * e segna come già vista la versione corrente (niente finestra «Novità»). `storage` aggiunge altre chiavi a localStorage.
+ * La guida iniziale risulta già vista, a meno di `guide: true`.
  */
-async function open(browser, { width = 390, height = 844, locale = 'it-IT', colorScheme = 'light', demo = true, storage = {} } = {}) {
-  const ctx = await browser.newContext({ viewport: { width, height }, locale, colorScheme })
-  await ctx.addInitScript(({ demo, storage }) => {
+async function open(browser, { width = 390, height = 844, locale = 'it-IT', colorScheme = 'light', demo = true, guide = false, userAgent, storage = {} } = {}) {
+  const ctx = await browser.newContext({ viewport: { width, height }, locale, colorScheme, userAgent })
+  await ctx.addInitScript(({ demo, guide, storage }) => {
     if (sessionStorage.getItem('e2e:init')) return // solo al primo caricamento: dopo un reload contano i dati salvati dall'app
     sessionStorage.setItem('e2e:init', '1')
+    if (!guide) localStorage.setItem('fantavvolo:walkthrough', '1')
     if (demo) localStorage.setItem('fantavvolo:demo', 'true')
     for (const [k, v] of Object.entries(storage)) localStorage.setItem(k, v)
-  }, { demo, storage })
+  }, { demo, guide, storage })
   const page = await ctx.newPage()
   const errors = []
   page.on('pageerror', (e) => errors.push(String(e)))

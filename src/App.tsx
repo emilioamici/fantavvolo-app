@@ -13,9 +13,11 @@ import { SettingsView } from './components/SettingsView'
 import { Sheets } from './components/Sheets'
 import { UpdatePrompt } from './components/UpdatePrompt'
 import { WhatsNew } from './components/WhatsNew'
+import { Walkthrough } from './components/Walkthrough'
 import { Gate } from './components/Gate'
 import { useApp } from './store/AppContext'
 import { useUi } from './store/UiContext'
+import { hasSession } from './services/broker'
 
 export default function App() {
   useLang()
@@ -81,6 +83,8 @@ export default function App() {
           </main>
         </div>
       )}
+      {/* prima apertura: la guida viene prima dell'accesso (non al ritorno dal login di Google) */}
+      <Walkthrough first={gate === 'login' && !hasSession()} />
       <ConfirmHost />
       <UpdatePrompt />
     </MotionConfig>

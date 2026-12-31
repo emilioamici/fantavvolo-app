@@ -1,4 +1,4 @@
-import { BellRing, ChevronRight, Cloud, CloudOff, Database, Info, LogOut, Megaphone, Palette, RefreshCw, RotateCcw, ShieldCheck, SlidersHorizontal, UserRound, Users } from 'lucide-react'
+import { BellRing, BookOpen, ChevronRight, Cloud, CloudOff, Database, Info, LogOut, Megaphone, Palette, RefreshCw, RotateCcw, ShieldCheck, SlidersHorizontal, UserRound, Users } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { brokerAvailable } from '../services/broker'
 import { pushConfigured } from '../services/push'
@@ -14,6 +14,7 @@ import { AppearanceCard } from './AppearanceCard'
 import { LeagueCard } from './LeagueCard'
 import { NotificationsCard } from './NotificationsCard'
 import { openWhatsNew } from './WhatsNew'
+import { openWalkthrough } from './Walkthrough'
 import { APP_VERSION } from '../changelog'
 import { GameCard } from './GameCard'
 import { ABOUT, aboutLinks, privacyUrl, type AboutLinkId } from '../lib/about'
@@ -90,6 +91,16 @@ export function SettingsView() {
                 <p className="text-body-small text-on-surface-variant">{t('Il fantacalcio della tua squadra di pallavolo')}</p>
               </div>
             </div>
+            <button type="button" className="mt-3 flex w-full items-center justify-between gap-3 card-outlined p-3 text-left" onClick={openWalkthrough}>
+              <span className="flex items-center gap-2.5">
+                <span className="icon-tile"><BookOpen size={17} /></span>
+                <span>
+                  <span className="block text-title-small">{t('Guida iniziale')}</span>
+                  <span className="block text-body-small text-on-surface-variant">{t('Come si gioca e come installare l’app')}</span>
+                </span>
+              </span>
+              <ChevronRight size={20} className="shrink-0 text-on-surface-variant" aria-hidden />
+            </button>
             <button type="button" className="mt-3 flex w-full items-center justify-between gap-3 card-outlined p-3 text-left" onClick={openWhatsNew}>
               <span className="flex items-center gap-2.5">
                 <span className="icon-tile"><Megaphone size={17} /></span>
