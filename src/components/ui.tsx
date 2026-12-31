@@ -5,11 +5,22 @@ import { createPortal } from 'react-dom'
 import type { Member } from '../types'
 import { initialOf, isLightColor } from '../lib/avatar'
 import { ACCELERATE, DECELERATE, SPATIAL, SPATIAL_FAST } from '../lib/motion'
-import { MascotImg, MascotPair, type Mascot } from './Mascots'
+import { useApp } from '../store/AppContext'
+import { useUi } from '../store/UiContext'
+import { MascotImg, type Mascot } from './Mascots'
 import { t } from '../i18n'
 
-/** Cerchio con l'iniziale del nome, come in Money Duo. È decorativo: il nome va scritto accanto (o in un testo `sr-only`). */
+/** Cerchio con il logo della fantasquadra (se c'è) o l'iniziale del nome. È decorativo: il nome va scritto accanto (o in un testo `sr-only`). */
 export function Avatar({ member, size = 32 }: { member?: Member | null; size?: number }) {
+  if (member?.logo) {
+    return (
+      <img
+        src={member.logo} alt="" aria-hidden data-avatar draggable={false}
+        className="shrink-0 rounded-full bg-surface-container-highest object-cover ring-1 ring-outline-variant"
+        style={{ width: size, height: size }}
+      />
+    )
+  }
   return (
     <span
       aria-hidden data-avatar
@@ -17,6 +28,29 @@ export function Avatar({ member, size = 32 }: { member?: Member | null; size?: n
       style={{ width: size, height: size, background: member?.color ?? 'var(--md-sys-color-surface-container-highest)', fontSize: size * 0.42 }}
     >
       {initialOf(member?.name)}
+    </span>
+  )
+}
+
+/** Logo della fantasquadra (o iniziale del nome della squadra sul suo colore, se manca). */
+export function SquadLogo({ member, fallbackName, size = 40, className = '' }: { member?: Member | null; fallbackName?: string; size?: number; className?: string }) {
+  if (member?.logo) {
+    return (
+      <img
+        src={member.logo} alt="" aria-hidden data-squad-logo draggable={false}
+        className={`shrink-0 rounded-full bg-surface-container-highest object-cover ring-1 ring-outline-variant ${className}`}
+        style={{ width: size, height: size }}
+      />
+    )
+  }
+  const label = member?.squad || fallbackName
+  return (
+    <span
+      aria-hidden data-squad-logo
+      className={`inline-flex shrink-0 items-center justify-center rounded-full font-bold leading-none ${!member ? 'bg-primary-container text-on-primary-container' : isLightColor(member.color) ? 'text-on-custom-light' : 'text-on-custom'} ${className}`}
+      style={{ width: size, height: size, ...(member ? { background: member.color } : {}), fontSize: size * 0.44 }}
+    >
+      {initialOf(label)}
     </span>
   )
 }
@@ -102,6 +136,8 @@ export function SelectField({ label, helper, error, code, className, children, .
  * sotto, nel contenuto, il titolo grande della schermata e l'eventuale sottotitolo.
  */
 export function PageHeader({ title, subtitle, right, left, onBack }: { title: string; subtitle?: string; right?: ReactNode; left?: ReactNode; onBack?: () => void }) {
+  const { db, me } = useApp()
+  const { openSheet } = useUi()
   const mark = useRef<HTMLDivElement>(null)
   const [scrolled, setScrolled] = useState(false)
   useEffect(() => {
@@ -115,10 +151,16 @@ export function PageHeader({ title, subtitle, right, left, onBack }: { title: st
       <div ref={mark} aria-hidden className="h-px" />
       <header data-scrolled={scrolled || undefined} className={`sticky top-0 z-20 -mx-4 -mt-px px-4 pt-safe transition-colors md:-mx-6 md:px-6 ${scrolled ? 'bg-surface-container' : 'bg-surface'}`}>
         <div className="flex min-h-16 items-center justify-between gap-2 py-2">
-          <div className="flex min-w-0 items-center gap-1">
+          <div className="flex min-w-0 items-center gap-2">
             {onBack && <button type="button" className="icon-btn -ml-2 md:!hidden" onClick={onBack} aria-label={t('Indietro')}><ChevronLeft size={24} /></button>}
             {left}
-            <MascotPair className="h-11" />
+            {me ? (
+              <button type="button" onClick={() => openSheet({ kind: 'memberEdit', id: me.id })} aria-label={t('Logo di {squad}', { squad: me.squad })} title={me.squad} className="shrink-0 rounded-full">
+                <SquadLogo member={me} size={40} />
+              </button>
+            ) : (
+              <SquadLogo fallbackName={db.leagueName} size={40} />
+            )}
           </div>
           <div className="-mr-2 flex shrink-0 items-center gap-0.5">{right}</div>
         </div>

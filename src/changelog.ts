@@ -12,6 +12,15 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '1.2.0', date: '2026-12-31',
+    title: { it: 'Nuove pose e logo della fantasquadra', en: 'New poses and fantasy team logo' },
+    items: [
+      { it: 'Nuove pose delle mascotte della pallavolo (schiacciata, battuta, bagher e trofeo) distribuite in Home, Formazione, Partite, Classifica, Rosa e Aspetto.', en: 'New volleyball mascot poses (spike, serve, dig and trophy) placed across Home, Lineup, Matches, Table, Roster and Appearance.' },
+      { it: 'In alto ora compare il logo della tua fantasquadra (o l’iniziale del nome della squadra se manca), toccabile per modificarlo.', en: 'The header now shows your fantasy team logo (or the initial of your team name if missing), which you can tap to edit.' },
+      { it: 'Puoi caricare il logo della tua fantasquadra quando crei una lega oppure dalla scheda partecipante.', en: 'You can upload your fantasy team logo when creating a league or from the participant sheet.' },
+    ],
+  },
+  {
     version: '1.1.2', date: '2026-12-31',
     title: { it: 'Inviti senza link', en: 'Invitations without the link' },
     items: [
