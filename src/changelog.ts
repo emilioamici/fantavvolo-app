@@ -1,0 +1,46 @@
+/**
+ * Novità dell'app, dalla più recente. La versione dell'app è quella della voce in cima (`APP_VERSION`) e coincide con package.json.
+ * Il file non importa nulla dall'app: lo legge anche `scripts/release-notes.mjs` (GitHub Release) con Node.
+ */
+export interface ChangeEntry {
+  version: string
+  /** AAAA-MM-GG */
+  date?: string
+  title: { it: string; en: string }
+  items: Array<{ it: string; en: string }>
+}
+
+export const CHANGELOG: ChangeEntry[] = [
+  {
+    version: '1.0.0', date: '2026-12-31',
+    title: { it: 'Fischio d’inizio', en: 'First whistle' },
+    items: [
+      { it: 'Schiera la formazione con i crediti, scegli capitano e riserva, e segui la classifica giornata per giornata.', en: 'Pick your lineup with credits, choose a captain and a reserve, and follow the table round by round.' },
+      { it: 'Punti base per ogni giocatore, bonus e malus che decidete voi.', en: 'Base points for every player, with bonuses and penalties you decide.' },
+      { it: 'Notifiche per partite, punteggi e formazione in scadenza; dati nel Google Drive di chi crea la lega.', en: 'Notifications for matches, scores and closing lineups; data in the Google Drive of whoever creates the league.' },
+    ],
+  },
+]
+
+export const APP_VERSION = CHANGELOG[0].version
+
+/** Confronta due versioni `x.y.z`: negativo se a < b. */
+export function compareVersions(a: string, b: string): number {
+  const pa = a.split('.').map(Number), pb = b.split('.').map(Number)
+  for (let i = 0; i < Math.max(pa.length, pb.length); i++) { const d = (pa[i] ?? 0) - (pb[i] ?? 0); if (d) return d }
+  return 0
+}
+
+/** Le voci più nuove di `seen` (dalla più recente), al massimo `max`. */
+export const entriesSince = (seen: string, max = 5): ChangeEntry[] => CHANGELOG.filter((e) => compareVersions(e.version, seen) > 0).slice(0, max)
+
+/** Cosa mostrare all'apertura: niente per chi installa ora; le novità dall'ultima versione vista per gli altri. */
+export const pendingNews = (seen: string | null): ChangeEntry[] => (seen ? entriesSince(seen) : [])
+
+/** Testo (Markdown) della GitHub Release di una versione, in italiano e inglese; null se la versione non c'è. */
+export function releaseNotes(version: string): string | null {
+  const e = CHANGELOG.find((x) => x.version === version)
+  if (!e) return null
+  const list = (k: 'it' | 'en') => e.items.map((i) => `- ${i[k]}`).join('\n')
+  return [`## ${e.title.it}`, '', list('it'), '', `### English — ${e.title.en}`, '', list('en'), ''].join('\n')
+}

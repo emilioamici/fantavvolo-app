@@ -1,0 +1,162 @@
+@import './theme/colors.css';
+@import './theme/tokens.css';
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Material 3: i valori stanno in src/theme (token), qui ci sono solo i componenti che li usano. */
+html, body, #root { height: 100%; }
+html { overscroll-behavior: none; overflow-x: clip; }
+body {
+  @apply bg-surface font-sans text-body-medium text-on-surface antialiased;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
+  overscroll-behavior: none;
+  overflow-x: hidden;
+  touch-action: pan-y pinch-zoom;
+}
+input, textarea { -webkit-touch-callout: default; }
+@media (pointer: coarse) { input, textarea, select { font-size: 16px !important; } }
+::-webkit-scrollbar { display: none; }
+* { scrollbar-width: none; }
+
+@layer base {
+  b, strong { font-weight: 500; }
+
+  /* State layer su ogni controllo: ::before è il velo (hover, focus, pressione, trascinamento), ::after l'onda del tocco (lib/ripple.ts).
+     Il colore è quello del contenuto (`on-*`). `no-state` lo toglie dove lo stato si vede su una parte sola (es. lo switch). */
+  button:not(.no-state), a.btn, [data-state-layer] { position: relative; overflow: hidden; user-select: none; touch-action: manipulation; }
+  :where(button:not(.no-state), a.btn, [data-state-layer])::before {
+    content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; background: currentColor; opacity: 0;
+    transition: opacity var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard);
+  }
+  :where(button:not(.no-state), a.btn, [data-state-layer])::after {
+    content: ''; position: absolute; left: var(--ripple-x, 50%); top: var(--ripple-y, 50%); width: var(--ripple-size, 0px); height: var(--ripple-size, 0px);
+    border-radius: var(--md-sys-shape-corner-full); pointer-events: none; opacity: 0; transform: translate(-50%, -50%) scale(0.2);
+    background: radial-gradient(closest-side, currentColor 65%, transparent);
+  }
+  @media (hover: hover) { :where(button:not(.no-state), a.btn, [data-state-layer]):hover::before { opacity: var(--md-sys-state-hover-opacity); } }
+  :where(button:not(.no-state), a.btn, [data-state-layer]):focus-visible::before { opacity: var(--md-sys-state-focus-opacity); }
+  :where(button:not(.no-state), a.btn, [data-state-layer]):active::before { opacity: var(--md-sys-state-pressed-opacity); }
+  button:disabled { cursor: default; }
+  button:disabled::before, button:disabled::after { display: none; }
+
+  :focus-visible { outline: 3px solid var(--md-sys-color-secondary); outline-offset: 2px; }
+  main :focus-visible:where([data-inset-focus], [role='tab']) { outline-offset: -3px; }
+}
+
+@layer components {
+  /* Contenitori */
+  .card { @apply rounded-md bg-surface-container; --tf-bg: var(--md-sys-color-surface-container); }
+  .card-filled { @apply rounded-md bg-surface-container-highest; }
+  .card-outlined { @apply rounded-md border border-outline-variant; }
+  .notice { @apply rounded-md bg-secondary-container p-3 text-body-medium text-on-secondary-container; }
+  .notice-error { @apply rounded-md bg-error-container p-3 text-body-medium text-on-error-container; }
+  .notice-success { @apply rounded-md bg-success-container p-3 text-body-medium text-on-success-container; }
+  .section-label { @apply mb-2 mt-5 block text-label-large text-on-surface-variant; }
+  .badge { @apply inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-error px-1 text-label-small text-on-error; }
+  .icon-tile { @apply flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-secondary-container text-on-secondary-container; }
+
+  /* Bottoni: alti 40px (`btn-large` 56px). Alla pressione l'angolo si stringe, come in M3 Expressive. */
+  .btn { @apply relative inline-flex h-10 select-none items-center justify-center gap-2 whitespace-nowrap rounded-full px-4 text-label-large;
+    transition: border-radius var(--md-sys-motion-spring-fast-spatial), background-color var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard), box-shadow var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard); }
+  .btn:active, .icon-btn:active { border-radius: var(--md-sys-shape-corner-small); }
+  .btn-large { @apply h-14 text-title-medium; }
+  .btn-filled { @apply bg-primary text-on-primary; }
+  .btn-tonal { @apply bg-secondary-container text-on-secondary-container; }
+  .btn-elevated { @apply bg-surface-container-low text-primary shadow-1; }
+  .btn-outlined { @apply border border-outline-variant text-on-surface-variant; }
+  .btn-outlined.btn-danger { @apply text-error; }
+  .btn-text { @apply px-3 text-primary; }
+  .btn-danger { @apply text-error; }
+  .btn-filled:disabled, .btn-tonal:disabled, .btn-elevated:disabled { @apply bg-on-surface/[.12] text-on-surface/[.38] shadow-none; }
+  .btn-outlined:disabled { @apply border-on-surface/[.12] text-on-surface/[.38]; }
+  .btn-text:disabled { @apply text-on-surface/[.38]; }
+
+  .icon-btn { @apply relative inline-flex h-10 w-10 shrink-0 select-none items-center justify-center rounded-full text-on-surface-variant;
+    transition: border-radius var(--md-sys-motion-spring-fast-spatial); }
+  .icon-btn-filled { @apply bg-primary text-on-primary; }
+  .icon-btn-tonal { @apply bg-secondary-container text-on-secondary-container; }
+  .icon-btn-outlined { @apply border border-outline-variant; }
+  .icon-btn:disabled { @apply text-on-surface/[.38]; }
+  .icon-btn-filled:disabled, .icon-btn-tonal:disabled { @apply bg-on-surface/[.12]; }
+
+  .fab { @apply relative inline-flex h-14 select-none items-center justify-center gap-3 rounded-lg bg-primary-container text-label-large text-on-primary-container shadow-3; }
+
+  /* Segmented button: contorno unico, segmenti divisi da una linea; scelto = contenitore secondario con la spunta */
+  .seg { @apply flex overflow-hidden rounded-full border border-outline; }
+  .seg-btn { @apply relative flex h-10 min-w-12 flex-auto select-none items-center justify-center gap-2 px-3 text-label-large text-on-surface transition-colors; }
+  .seg-btn + .seg-btn { @apply border-l border-outline; }
+  .seg-btn[aria-pressed='true'], .seg-btn[aria-selected='true'] { @apply bg-secondary-container text-on-secondary-container; }
+
+  /* Chip: 32px, angolo 8px; scelto = contenitore secondario */
+  .chip { @apply relative inline-flex h-8 shrink-0 select-none items-center justify-center gap-2 whitespace-nowrap rounded-sm border border-outline-variant bg-transparent px-4 text-label-large text-on-surface-variant transition-colors; }
+  .chip-selected { @apply border-transparent bg-secondary-container text-on-secondary-container; }
+  .chip:focus-within { @apply border-primary; }
+  .chip:disabled { @apply border-on-surface/[.12] text-on-surface/[.38]; }
+
+  /* Voci di un elenco selezionabile (persone, giocatori, opzioni) */
+  .option { @apply relative flex w-full items-center gap-3 rounded-md border border-outline-variant p-3 text-left text-on-surface transition-colors; }
+  .option-selected { @apply border-transparent bg-secondary-container text-on-secondary-container; }
+
+  /* Gruppo di un modulo (come in Money Duo): contenitore tonale e righe con separatore */
+  .form-group { @apply rounded-lg bg-surface-container-high; }
+  .form-list { @apply form-group px-4; }
+  .form-row { @apply flex w-full items-start gap-3 py-1.5 text-left; }
+  .form-row + .form-row, .form-list > * + * { @apply border-t border-outline-variant; }
+
+  /* Campo di testo «outlined» (come in Meal Duo): l'etichetta sale sul bordo, che si apre con fieldset/legend senza dipendere dallo sfondo */
+  .tf { @apply relative flex min-h-14 items-stretch rounded-xs; }
+  .tf-outline { @apply pointer-events-none absolute m-0 min-w-0 rounded-xs border border-outline text-left; inset: -5px 0 0; padding: 0 11px;
+    transition: border-color var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard); }
+  .tf-outline legend { display: block; height: 11px; max-width: 0.01px; padding: 0; overflow: hidden; visibility: hidden; white-space: nowrap; font-size: 0.75rem; letter-spacing: 0.375px;
+    transition: max-width 100ms var(--md-sys-motion-easing-standard); }
+  .tf-outline legend::before { content: attr(data-label); padding-inline: 4px; }
+  .tf-input:focus ~ .tf-outline legend, .tf-input:not(:placeholder-shown) ~ .tf-outline legend, .tf[data-float] .tf-outline legend { max-width: 100%; }
+  @media (hover: hover) { .tf:hover .tf-outline { @apply border-on-surface; } }
+  .tf:focus-within .tf-outline { @apply border-2 border-primary; padding: 0 10px; }
+  .tf-input { @apply relative block min-h-14 w-full min-w-0 appearance-none rounded-[inherit] border-0 bg-transparent px-4 py-4 text-body-large text-on-surface outline-none; caret-color: var(--md-sys-color-primary); }
+  .tf[data-leading] .tf-input { padding-inline-start: 3.25rem; }
+  textarea.tf-input { @apply h-auto min-h-[6rem] resize-y; }
+  .tf-input::placeholder { color: var(--md-sys-color-on-surface-variant); opacity: 0; transition: opacity var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard); }
+  .tf-input:focus::placeholder, .tf-nolabel .tf-input::placeholder { opacity: 1; }
+  .tf-label { @apply pointer-events-none absolute left-4 top-4 z-10 truncate text-body-large text-on-surface-variant; max-width: calc(100% - 2rem); transform-origin: 0 0;
+    transition: transform var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-emphasized), color var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard); }
+  .tf-input:focus ~ .tf-label, .tf-input:not(:placeholder-shown) ~ .tf-label, .tf[data-float] .tf-label { transform: translateY(-25px) scale(0.75); }
+  .tf-input:focus ~ .tf-label { @apply text-primary; }
+  .tf-help { @apply mt-1 px-4 text-body-small text-on-surface-variant; }
+  .tf-error .tf-outline, .tf-error .tf:focus-within .tf-outline { @apply border-error; }
+  .tf-error .tf-label, .tf-error .tf-help { @apply text-error; }
+  .tf-input:disabled ~ .tf-outline { @apply border-on-surface/[.12]; }
+  .tf-input:disabled, .tf-input:disabled ~ .tf-label { @apply text-on-surface/[.38]; }
+  /* Barra in basso e «+»: escono dallo schermo scorrendo in giù, tornano risalendo (attributo messo da App.tsx) */
+  .nav-bar, .fab-stack { transition: transform var(--md-sys-motion-duration-medium) var(--md-sys-motion-easing-emphasized); }
+  [data-nav-hidden] .nav-bar:not(:focus-within) { transform: translateY(100%); }
+  [data-nav-hidden] .fab-stack:not(:focus-within) { transform: translateY(calc(5rem + env(safe-area-inset-bottom))); }
+  .tf-code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+}
+
+/* Metà campo visto dall'alto: rete in alto, linea dei tre metri dietro la prima fila */
+.court { background:
+    linear-gradient(to bottom, transparent 7.25rem, rgb(255 255 255 / .55) 7.25rem, rgb(255 255 255 / .55) calc(7.25rem + 2px), transparent calc(7.25rem + 2px)),
+    linear-gradient(160deg, var(--app-court-1), var(--app-court-2)); }
+.court-net { background: repeating-linear-gradient(90deg, rgb(255 255 255 / .75) 0 2px, transparent 2px 8px), repeating-linear-gradient(0deg, rgb(255 255 255 / .75) 0 1px, transparent 1px 5px); }
+
+.pb-safe { padding-bottom: max(env(safe-area-inset-bottom), 0px); }
+.pt-safe { padding-top: env(safe-area-inset-top); }
+
+/* Indicatore circolare indeterminato */
+@keyframes md-spin { to { transform: rotate(360deg); } }
+@keyframes md-arc { 0% { stroke-dasharray: 4 100; stroke-dashoffset: 0; } 50% { stroke-dasharray: 70 100; stroke-dashoffset: -15; } 100% { stroke-dasharray: 4 100; stroke-dashoffset: -98; } }
+.md-spinner { animation: md-spin 1.6s linear infinite; }
+.md-spinner circle { animation: md-arc 1.4s var(--md-sys-motion-easing-standard) infinite; }
+
+/* «Riduci movimento»: niente spostamenti né onde; restano i cambi di colore e l'indicatore di caricamento, più lento */
+@media (prefers-reduced-motion: reduce) {
+  .md-spinner circle { animation: none; }
+  .md-spinner { animation-duration: 3s; }
+  .md-spinner circle { stroke-dasharray: 60 100; }
+  .btn, .icon-btn, .tf-label, .nav-bar, .fab-stack { transition-property: color, background-color; }
+  .btn:active, .icon-btn:active { border-radius: var(--md-sys-shape-corner-full); }
+}
