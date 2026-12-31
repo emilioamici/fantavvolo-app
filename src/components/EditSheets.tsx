@@ -1,7 +1,7 @@
-import { Pencil, Trash2 } from 'lucide-react'
+import { Check, Pencil, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import type { AutoRule, Member, Player, PlayerMascot, Role, Rule } from '../types'
-import { ROLES, fmt, isAdmin, matchTitle, playerStats, publishedMatches, roleName, signed, squadResult } from '../lib/game'
+import { ROLES, fmt, isAdmin, matchTitle, playerStats, publishedMatches, roleName, roleOf, rolePatch, signed, squadResult, type LeagueRole } from '../lib/game'
 import { MEMBER_COLORS } from '../lib/demo'
 import { useApp } from '../store/AppContext'
 import { useUi } from '../store/UiContext'
@@ -11,7 +11,7 @@ import { MascotImg } from './Mascots'
 import { Jersey, SquadLogoPicker, breakdown } from './parts'
 import type { SheetProps } from './MatchSheets'
 import { autoLabel } from './RosterView'
-import { Segmented, SelectField, Sheet, SheetSave, SquadLogo, Stepper, TextField, Toggle } from './ui'
+import { Segmented, SelectField, Sheet, SheetSave, SquadLogo, Stepper, TextField } from './ui'
 
 const Row = ({ label, children }: { label: string; children: React.ReactNode }) => <div className="flex min-h-12 items-center justify-between gap-3"><span className="text-body-large">{label}</span>{children}</div>
 const Remove = ({ label, onClick }: { label: string; onClick: () => void }) => <button type="button" className="btn btn-outlined btn-danger w-full" onClick={onClick}><Trash2 size={18} />{label}</button>
@@ -190,13 +190,13 @@ function MemberForm({ m, onClose }: { m?: Member; onClose: () => void }) {
   const [squad, setSquad] = useState(m?.squad ?? '')
   const [color, setColor] = useState(m?.color ?? MEMBER_COLORS[db.members.length % MEMBER_COLORS.length])
   const [logo, setLogo] = useState<string | undefined>(m?.logo)
-  const [admin, setAdmin] = useState(!!m?.admin)
+  const [role, setRole] = useState<LeagueRole>(roleOf(m))
   const boss = isAdmin(me)
   const lastAdmin = !!m?.admin && db.members.filter((x) => x.admin).length === 1
   const squadFallback = squad.trim() || (name.trim() ? t('Squadra di {name}', { name: name.trim() }) : '?')
   return (
     <div className="space-y-4">
-      <SheetSave label={t('Salva il partecipante')} disabled={!name.trim()} onClick={() => { upsertMember({ ...(m ? { id: m.id } : {}), name: name.trim(), squad: squad.trim() || t('Squadra di {name}', { name: name.trim() }), color, logo, admin: admin || undefined }); onClose() }} />
+      <SheetSave label={t('Salva il partecipante')} disabled={!name.trim()} onClick={() => { upsertMember({ ...(m ? { id: m.id } : {}), name: name.trim(), squad: squad.trim() || t('Squadra di {name}', { name: name.trim() }), color, logo, ...rolePatch(role) }); onClose() }} />
       <SquadLogoPicker logo={logo} squad={squadFallback} color={color} onChange={setLogo} />
       <TextField label={t('Nome')} value={name} onChange={(e) => setName(e.target.value)} />
       <TextField label={t('Nome della fantasquadra')} value={squad} onChange={(e) => setSquad(e.target.value)} />
@@ -204,7 +204,19 @@ function MemberForm({ m, onClose }: { m?: Member; onClose: () => void }) {
         {MEMBER_COLORS.map((c, i) => <button key={c} type="button" role="radio" aria-checked={color === c} aria-label={t('Colore {n}', { n: i + 1 })} onClick={() => setColor(c)} className={`h-10 w-10 rounded-full ${color === c ? 'outline outline-[3px] outline-offset-2 outline-primary' : ''}`} style={{ background: c }} />)}
       </div>
       {m?.email && <p className="text-body-medium text-on-surface-variant">{m.email}</p>}
-      {boss && !lastAdmin && <Toggle checked={admin} onChange={setAdmin} label={t('Admin della lega')} hint={t('Inserisce risultati, bonus e malus e gestisce rosa, regole e partite')} />}
+      {boss && !lastAdmin && (
+        <div>
+          <p id="league-role" className="mb-2 text-label-large text-on-surface-variant">{t('Ruolo nella lega')}</p>
+          <div role="radiogroup" aria-labelledby="league-role" className="space-y-2">
+            {([['player', t('Partecipante'), t('Gioca con la sua fantasquadra')], ['manager', t('Gestore lega'), t('Inserisce solo risultati, bonus e malus, anche in Partita live')], ['admin', t('Admin'), t('Fa tutto: chiude le partite, gestisce rosa, regole, calendario e ruoli')]] as const).map(([id, label, hint]) => (
+              <button key={id} type="button" role="radio" aria-checked={role === id} onClick={() => setRole(id)} className={`option ${role === id ? 'option-selected' : ''}`}>
+                <span className="min-w-0 flex-1"><span className="block text-title-small">{label}</span><span className="block text-body-small">{hint}</span></span>
+                {role === id && <Check size={20} aria-hidden className="shrink-0" />}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
       {m && boss && m.id !== me?.id && !lastAdmin && <Remove label={t('Togli dalla lega')} onClick={() => void askConfirm({ title: t('Togliere {name} dalla lega?', { name: m.name }), text: t('Esce dalla classifica e perde l’accesso ai dati.'), confirm: t('Togli'), danger: true }).then((yes) => { if (yes) { deleteMember(m.id); onClose() } })} />}
     </div>
   )

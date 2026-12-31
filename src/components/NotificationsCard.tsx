@@ -2,7 +2,7 @@ import { useState } from 'react'
 import type { NotifyPrefs } from '../types'
 import { pushConfigured, pushSupported } from '../services/push'
 import { LEAD_HOURS, notifyPrefs } from '../lib/notifications'
-import { isAdmin } from '../lib/game'
+import { canScore } from '../lib/game'
 import { t } from '../i18n'
 import { useApp } from '../store/AppContext'
 import { MascotImg } from './Mascots'
@@ -65,7 +65,7 @@ export function NotificationsCard() {
       )}
 
       <div className="card-outlined p-3">
-        <Toggle checked={prefs.reminders} onChange={(v) => setPrefs({ reminders: v })} label={t('Promemoria della formazione')} hint={isAdmin(me) ? t('Solo se non l’hai ancora schierata. Dopo la partita ti ricorda anche i punteggi.') : t('Solo se non l’hai ancora schierata')} />
+        <Toggle checked={prefs.reminders} onChange={(v) => setPrefs({ reminders: v })} label={t('Promemoria della formazione')} hint={canScore(me) ? t('Solo se non l’hai ancora schierata. Dopo la partita ti ricorda anche i punteggi.') : t('Solo se non l’hai ancora schierata')} />
         {prefs.reminders && (
           <div className="mt-2">
             <p className="mb-2 text-label-medium text-on-surface-variant">{t('Quanto prima della chiusura')}</p>

@@ -228,7 +228,14 @@ export function playerStats(db: AppDatabase): PlayerStat[] {
 }
 
 /* ---------- permessi ---------- */
-export const isAdmin = (m?: Member | null): boolean => !!m?.admin
+export type LeagueRole = 'admin' | 'manager' | 'player'
+export const roleOf = (m?: Member | null): LeagueRole => (m?.admin ? 'admin' : m?.manager ? 'manager' : 'player')
+/** I campi da salvare per dare un ruolo. */
+export const rolePatch = (r: LeagueRole): Pick<Member, 'admin' | 'manager'> => ({ admin: r === 'admin' || undefined, manager: r === 'manager' || undefined })
+/** Fa tutto: rosa, regole, partite, ruoli e chiusura delle partite. */
+export const isAdmin = (m?: Member | null): boolean => roleOf(m) === 'admin'
+/** Segna risultati, bonus e malus: admin e gestori della lega. */
+export const canScore = (m?: Member | null): boolean => roleOf(m) !== 'player'
 export const defaultSettings = (teamName: string): Settings => ({ teamName, budget: 70, size: 6, captain: 2, byRole: false })
 
 /* ---------- numeri ---------- */

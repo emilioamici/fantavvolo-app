@@ -1,7 +1,7 @@
 import { Flag, Radio, Undo2 } from 'lucide-react'
 import { useState } from 'react'
 import type { Match, Player, Rule } from '../types'
-import { closeProblem, eventCount, fmt, isAdmin, matchFeed, matchTitle, pairId, playerPoints, roleName, rulesFor, signed } from '../lib/game'
+import { canScore, closeProblem, eventCount, fmt, isAdmin, matchFeed, matchTitle, pairId, playerPoints, roleName, rulesFor, signed } from '../lib/game'
 import { timeText } from '../lib/notifications'
 import { useLiveSync } from '../lib/useLiveSync'
 import { useApp } from '../store/AppContext'
@@ -50,9 +50,9 @@ function SetsWon({ m }: { m: Match }) {
   )
 }
 
-/** Chiude la partita, dopo aver raccolto quello che hanno segnato gli altri admin. */
+/** Chiude la partita, dopo aver raccolto quello che hanno segnato gli altri. La chiude solo un admin. */
 function CloseMatch({ m }: { m: Match }) {
-  const { db, syncNow, closeMatch } = useApp()
+  const { db, me, syncNow, closeMatch } = useApp()
   const { openSheet } = useUi()
   const { players, score } = useScores(m)
   const [busy, setBusy] = useState(false)
@@ -69,6 +69,7 @@ function CloseMatch({ m }: { m: Match }) {
     })
     if (yes) { closeMatch(m.id); openSheet({ kind: 'match', id: m.id }) }
   }
+  if (!isAdmin(me)) return <p className="notice">{t('Quando avete finito, un admin chiude la partita. Fino ad allora i punti sono provvisori.')}</p>
   return (
     <div className="space-y-2">
       <button type="button" className="btn btn-filled btn-large w-full" disabled={!!problem || busy} onClick={() => void close()}><Flag size={20} />{t('Chiudi la partita')}</button>
@@ -82,12 +83,12 @@ function CloseMatch({ m }: { m: Match }) {
 export function ScoresSheet({ open, id, onClose }: SheetProps) {
   const { db, me } = useApp()
   const m = db.matches.find((x) => x.id === id)
-  return <Sheet open={open && !!m && isAdmin(me)} onClose={onClose} title={t('Punteggi')}>{open && m && (m.publishedAt ? <ClosedNotice m={m} /> : <ScoreEditor m={m} />)}</Sheet>
+  return <Sheet open={open && !!m && canScore(me)} onClose={onClose} title={t('Punteggi')}>{open && m && (m.publishedAt ? <ClosedNotice m={m} /> : <ScoreEditor m={m} />)}</Sheet>
 }
 
 /** Tutta la partita in un elenco: ogni tocco si salva da solo. */
 function ScoreEditor({ m }: { m: Match }) {
-  const { db, saveScore, markEvent, unmarkEvent } = useApp()
+  const { db, me, saveScore, markEvent, unmarkEvent } = useApp()
   const { players, score, points, manual } = useScores(m)
   const [who, setWho] = useState<string | null>(null)
   useLiveSync(true)
@@ -117,7 +118,7 @@ function ScoreEditor({ m }: { m: Match }) {
                 </div>
                 {expanded && s && (
                   <div className="space-y-1 border-t border-outline-variant p-3">
-                    <div className="flex items-center justify-between gap-2 pb-2"><span className="text-title-small">{t('Punti base')}</span><Stepper label={t('Punti base')} value={s.base} text={fmt(s.base)} step={0.5} max={20} onChange={(base) => saveScore(m.id, p.id, { base })} /></div>
+                    {isAdmin(me) && <div className="flex items-center justify-between gap-2 pb-2"><span className="text-title-small">{t('Punti base')}</span><Stepper label={t('Punti base')} value={s.base} text={fmt(s.base)} step={0.5} max={20} onChange={(base) => saveScore(m.id, p.id, { base })} /></div>}
                     {manual.map((r) => {
                       const n = eventCount(s, r.id)
                       return (
@@ -144,10 +145,10 @@ function ScoreEditor({ m }: { m: Match }) {
 export function LiveSheet({ open, id, onClose }: SheetProps) {
   const { db, me } = useApp()
   const m = db.matches.find((x) => x.id === id)
-  return <Sheet open={open && !!m && isAdmin(me)} onClose={onClose} title={t('Partita live')}>{open && m && (m.publishedAt ? <ClosedNotice m={m} /> : <LiveBoard m={m} />)}</Sheet>
+  return <Sheet open={open && !!m && canScore(me)} onClose={onClose} title={t('Partita live')}>{open && m && (m.publishedAt ? <ClosedNotice m={m} /> : <LiveBoard m={m} />)}</Sheet>
 }
 
-/** Due tocchi per ogni azione: il giocatore, poi il bonus o malus. Più admin segnano insieme e vedono i tocchi degli altri. */
+/** Due tocchi per ogni azione: il giocatore, poi il bonus o malus. Più persone segnano insieme e vedono i tocchi degli altri. */
 function LiveBoard({ m }: { m: Match }) {
   const { db, mode, status, statusMessage, saveScore, markEvent, unmarkEvent } = useApp()
   const { players, score, points, manual } = useScores(m)

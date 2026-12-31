@@ -7,7 +7,7 @@ interface Stamped extends Versioned { stamps?: Stamps }
 type Groups<T> = Record<string, readonly (keyof T)[]>
 
 /** Campi che più persone cambiano nello stesso momento: ogni gruppo si unisce per conto suo, gli altri seguono l'elemento più recente. */
-export const MEMBER_GROUPS: Groups<Member> = { admin: ['admin'] }
+export const MEMBER_GROUPS: Groups<Member> = { role: ['admin', 'manager'] }
 export const MATCH_GROUPS: Groups<Match> = { result: ['us', 'them'], closed: ['publishedAt', 'frozen'] }
 export const SCORE_GROUPS: Groups<Score> = { played: ['played'], base: ['base'], events: ['events'] }
 

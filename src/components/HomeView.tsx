@@ -1,5 +1,5 @@
 import { ArrowRight, CalendarPlus, Check, Shirt, UserPlus, Users } from 'lucide-react'
-import { byDate, effectiveLineup, fmt, isAdmin, isLive, isLocked, matchRanking, matchTitle, openMatches, publishedMatches, resultText, standings } from '../lib/game'
+import { byDate, canScore, effectiveLineup, fmt, isAdmin, isLive, isLocked, matchRanking, matchTitle, openMatches, publishedMatches, resultText, standings } from '../lib/game'
 import { whenText } from '../lib/notifications'
 import { openSettingsAt } from '../lib/settingsSections'
 import { countdown } from '../lib/time'
@@ -61,8 +61,8 @@ export function HomeView() {
               <MascotImg kind={isLive(m, now) ? 'spike' : 'whistle'} className="h-16 w-auto shrink-0" />
             </div>
             <div className="mt-3 flex flex-wrap gap-2">
-              {admin && <ScoreButtons id={m.id} live={isLive(m, now)} />}
-              <button type="button" className={`btn ${admin ? 'btn-text order-2' : 'btn-tonal'}`} onClick={() => openSheet({ kind: 'match', id: m.id })}>{isLive(m, now) ? t('Segui la partita') : t('Vedi le formazioni')}</button>
+              {canScore(me) && <ScoreButtons id={m.id} live={isLive(m, now)} />}
+              <button type="button" className={`btn ${canScore(me) ? 'btn-text order-2' : 'btn-tonal'}`} onClick={() => openSheet({ kind: 'match', id: m.id })}>{isLive(m, now) ? t('Segui la partita') : t('Vedi le formazioni')}</button>
             </div>
           </section>
         ))}
