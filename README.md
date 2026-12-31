@@ -5,7 +5,7 @@ Web app **PWA mobile-first**; il database è **un file JSON su Google Drive**, c
 
 - **Stack:** React 19 · Vite · TypeScript · Tailwind CSS · Framer Motion · `vite-plugin-pwa` (la stessa base di Clean Duo)
 - **Design:** Material Design 3. I colori nascono da un solo seed: `npm run theme -- #RRGGBB` rigenera `src/theme/colors.css` (poi aggiorna i colori della barra di stato in `index.html`, `src/lib/theme.ts` e `vite.config.ts`: un test controlla i primi due)
-- **Mascotte:** quelle di Trainer Team, in `public/brand`. Per cambiarle sostituisci i file con lo stesso nome; per l'icona poi lancia `python3 scripts/gen-icons.py`
+- **Mascotte:** dedicate alla pallavolo (ragazzo, ragazza e allenatore), in `public/brand`. Per cambiarle sostituisci i file con lo stesso nome; per l'icona poi lancia `python3 scripts/gen-icons.py`
 
 ## Come si gioca
 1. Chi **organizza** inserisce la rosa (punti base e costo di ogni giocatore), i bonus e malus e le partite.
