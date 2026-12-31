@@ -11,7 +11,7 @@
     "theme": "node scripts/generate-theme.mjs"
   },
   "dependencies": {
-    "@fontsource-variable/google-sans-flex": "^5.3.5",
+    "@fontsource-variable/google-sans-flex": "^6.0.1",
     "framer-motion": "^15.0.3",
     "lucide-react": "^1.96.0",
     "react": "^19.3.1",
