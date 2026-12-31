@@ -225,6 +225,12 @@ export async function readDb(fileId: string): Promise<{ meta: DriveMeta; db: App
   return { meta, db }
 }
 
+/** Nome, squadra e numero di partecipanti di una lega non ancora aperta: il file si chiama uguale per tutte. */
+export async function leagueInfo(fileId: string, bridged: boolean): Promise<{ league: string; team: string; members: number }> {
+  const db = parseDb(bridged ? (await bridgeCall('/db/read', { fileId })).db : await (await api(`/files/${encodeURIComponent(fileId)}?alt=media`)).json())
+  return { league: db.leagueName, team: db.settings.teamName, members: db.members.length }
+}
+
 function multipartBody(metadata: object, content: string, boundary: string): string {
   return [
     `--${boundary}`, 'Content-Type: application/json; charset=UTF-8', '', JSON.stringify(metadata),

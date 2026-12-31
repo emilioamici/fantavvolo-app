@@ -12,6 +12,14 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '1.2.0', date: '2026-12-31',
+    title: { it: 'Scegli la tua lega', en: 'Choose your league' },
+    items: [
+      { it: 'Dopo l’accesso scegli tu: entrare in una lega in cui sei già stato aggiunto, trovata in automatico, o crearne una nuova.', en: 'After signing in you choose: join a league you’ve already been added to, found automatically, or create a new one.' },
+      { it: 'Ogni lega compare con il suo nome, la squadra e quanti partecipano.', en: 'Each league is shown with its name, team and number of participants.' },
+    ],
+  },
+  {
     version: '1.1.3', date: '2026-12-31',
     title: { it: 'LinkedIn e GitHub nelle info', en: 'LinkedIn and GitHub in the app info' },
     items: [

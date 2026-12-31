@@ -1,4 +1,4 @@
-// E2E: chi è invitato accede con Google dalla pagina iniziale, SENZA link, e si trova già dentro la lega.
+// E2E: chi è invitato accede con Google dalla pagina iniziale, SENZA link, e trova già la lega nella schermata di scelta.
 // Il Worker è quello vero (worker/src), eseguito qui con un KV in memoria e un Google Drive simulato con le regole di `drive.file`:
 // l'app di chi è invitato non vede il file condiviso, né nella ricerca né aprendolo per ID.
 // Uso: VITE_PUSH_URL=https://worker.test npx vite build --outDir dist-ponte && npx vite preview --outDir dist-ponte --port 4174 &
@@ -89,7 +89,10 @@ run(async (b) => {
 
   for (const [email, name] of [['bea@example.com', 'Bea'], ['carlo@example.com', 'Carlo']]) {
     const p = await as(email, `${name} Prova`)
-    await login(p); await ready(p)
+    await login(p)
+    await p.getByRole('heading', { name: 'Entra in una lega' }).waitFor(); await p.waitForTimeout(400); await shot(p, `scelta-${name}`)
+    ok(await p.getByLabel('Nome della lega').count() === 0 && await p.getByRole('button', { name: 'Crea una nuova lega' }).isVisible(), `${name} può scegliere tra entrare e creare`)
+    await p.getByRole('button', { name: /Lega Prova.*Avvolo.*3 partecipanti/ }).click(); await ready(p)
     ok(await p.getByRole('heading', { name: `Ciao ${name}!` }).isVisible(), `${name} accede senza link e si trova nella lega con il suo profilo`)
   }
   await a.waitForTimeout(1500)
@@ -110,11 +113,19 @@ run(async (b) => {
   await d.getByText(/Non riesco a controllare i tuoi inviti/).waitFor()
   ok(await d.getByRole('button', { name: 'Crea lega' }).count() === 0, 'se il server non risponde chi è invitato non viene spinto a creare un’altra lega'); await shot(d, 'controllo-inviti')
   down.mine = false
-  await d.getByRole('button', { name: 'Accedi con Google' }).click(); await ready(d)
+  await d.getByRole('button', { name: 'Accedi con Google' }).click()
+  await d.getByRole('button', { name: /Lega Prova/ }).click(); await ready(d)
   ok(await d.getByRole('heading', { name: 'Ciao Dino!' }).isVisible(), 'al secondo tentativo entra')
 
   const x = await as('intruso@example.com', 'Intruso')
   await login(x)
   await x.getByText('Nessuna lega trovata per').waitFor()
-  ok(true, 'chi non è invitato non trova nessuna lega')
+  ok(await x.getByRole('button', { name: 'Crea lega' }).isVisible(), 'chi non è invitato non trova nessuna lega e può crearne una'); await x.waitForTimeout(400); await shot(x, 'scelta-vuota')
+
+  // chi organizza rientra: ritrova la sua lega nell'elenco e può crearne un'altra
+  const a2 = await as(ADA, 'Ada Prova')
+  await login(a2)
+  await a2.getByRole('button', { name: /Lega Prova/ }).waitFor()
+  await a2.getByRole('button', { name: 'Crea una nuova lega' }).click()
+  ok(await a2.getByLabel('Nome della lega').isVisible(), 'chi ha già una lega può crearne un’altra')
 })
