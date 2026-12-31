@@ -12,7 +12,7 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
-    version: '1.2.0', date: '2026-12-31',
+    version: '1.3.0', date: '2026-12-31',
     title: { it: 'Scegli la tua lega', en: 'Choose your league' },
     items: [
       { it: 'Dopo l’accesso scegli tu: entrare in una lega in cui sei già stato aggiunto, trovata in automatico, o crearne una nuova.', en: 'After signing in you choose: join a league you’ve already been added to, found automatically, or create a new one.' },
