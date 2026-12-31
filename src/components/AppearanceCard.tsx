@@ -26,7 +26,7 @@ export function AppearanceCard() {
           <button key={o.id} type="button" role="radio" aria-checked={on} onClick={() => setTheme(o.id)}
             className={`option ${on ? 'option-selected' : ''}`}>
             <span className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-lg" style={{ background: o.id === 'auto' ? `linear-gradient(135deg, ${THEME_COLOR.light} 50%, ${THEME_COLOR.dark} 50%)` : THEME_COLOR[o.id] }}>
-              <MascotImg kind={o.id === 'dark' ? 'faceF' : 'face'} className="h-12 w-auto" />
+              <MascotImg kind={o.id === 'dark' ? 'faceF' : o.id === 'auto' ? 'coach' : 'face'} className="h-12 w-auto" />
             </span>
             <span className="min-w-0 flex-1">
               <span className="block font-medium">{t(THEME_NAME[o.id])}</span>

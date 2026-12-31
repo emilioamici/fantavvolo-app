@@ -9,8 +9,10 @@ import { t, useLang } from '../i18n'
 import { infoUrl, privacyUrl, termsUrl } from '../lib/about'
 import { tb } from '../i18n/rich'
 import { useApp } from '../store/AppContext'
+import { MEMBER_COLORS } from '../lib/demo'
 import { MascotImg } from './Mascots'
 import { openWalkthrough } from './Walkthrough'
+import { SquadLogoPicker } from './parts'
 import { Spinner, TextField } from './ui'
 
 type Phase = 'login' | 'choose' | 'invite'
@@ -34,6 +36,8 @@ export function Gate({ reconnect = false }: { reconnect?: boolean }) {
   const [leagueName, setLeagueName] = useState('')
   const [teamName, setTeamName] = useState('')
   const [myName, setMyName] = useState('')
+  const [mySquad, setMySquad] = useState('')
+  const [myLogo, setMyLogo] = useState<string | undefined>(undefined)
   const pickerOk = drive.pickerAvailable(config)
 
   const guard = async (fn: () => Promise<void>) => {
@@ -193,11 +197,13 @@ export function Gate({ reconnect = false }: { reconnect?: boolean }) {
                   <TextField label={t('Nome della lega')} value={leagueName} onChange={(e) => setLeagueName(e.target.value)} />
                   <TextField label={t('Squadra di pallavolo')} value={teamName} onChange={(e) => setTeamName(e.target.value)} />
                   <TextField label={t('Il tuo nome ({name})', { name: user?.name.split(' ')[0] || t('Io') })} value={myName} onChange={(e) => setMyName(e.target.value)} />
-                  <button className="btn btn-filled w-full" disabled={busy || !leagueName.trim() || !teamName.trim()} onClick={() => void guard(() => app.createLeague(leagueName.trim(), teamName.trim(), false, myName))}>
+                  <TextField label={t('Nome della fantasquadra (facoltativo)')} value={mySquad} onChange={(e) => setMySquad(e.target.value)} />
+                  <SquadLogoPicker logo={myLogo} squad={mySquad.trim() || myName.trim() || user?.name.split(' ')[0] || t('Io')} color={MEMBER_COLORS[0]} onChange={setMyLogo} />
+                  <button className="btn btn-filled w-full" disabled={busy || !leagueName.trim() || !teamName.trim()} onClick={() => void guard(() => app.createLeague(leagueName.trim(), teamName.trim(), false, myName, { squad: mySquad, logo: myLogo }))}>
                     {busy ? <Spinner size={18} /> : <Plus size={18} />}{t('Crea lega')}
                   </button>
                   {db.players.length > 0 && (
-                    <button className="btn btn-tonal w-full" disabled={busy || !leagueName.trim() || !teamName.trim()} onClick={() => void guard(() => app.createLeague(leagueName.trim(), teamName.trim(), true, myName))}>{t('Crea con rosa e partite della demo')}</button>
+                    <button className="btn btn-tonal w-full" disabled={busy || !leagueName.trim() || !teamName.trim()} onClick={() => void guard(() => app.createLeague(leagueName.trim(), teamName.trim(), true, myName, { squad: mySquad, logo: myLogo }))}>{t('Crea con rosa e partite della demo')}</button>
                   )}
                 </>
               )}

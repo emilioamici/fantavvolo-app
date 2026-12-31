@@ -1,12 +1,50 @@
-import { Crown, MapPin, Trophy } from 'lucide-react'
-import type { ReactNode } from 'react'
+import { Camera, Crown, MapPin, Trash2, Trophy } from 'lucide-react'
+import { useRef, useState, type ReactNode } from 'react'
 import type { Match, Player } from '../types'
+import { compressSquadLogo, initialOf, isLightColor } from '../lib/avatar'
 import { fmt, hasResult, isLocked, matchTitle, resultText, roleName, signed, type PlayerPoints } from '../lib/game'
 import { whenText } from '../lib/notifications'
 import { countdown } from '../lib/time'
 import { useApp } from '../store/AppContext'
 import { t } from '../i18n'
 import { MascotImg } from './Mascots'
+
+/** Scelta del logo della fantasquadra: mostra il logo caricato o l'iniziale della squadra sul colore scelto. */
+export function SquadLogoPicker({ logo, squad, color, onChange }: { logo?: string; squad?: string; color: string; onChange: (logo?: string) => void }) {
+  const inputRef = useRef<HTMLInputElement>(null)
+  const [err, setErr] = useState('')
+  const pick = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    e.target.value = ''
+    if (!file) return
+    setErr('')
+    try { onChange(await compressSquadLogo(file)) } catch { setErr(t('Scegli un’immagine valida.')) }
+  }
+  return (
+    <div className="space-y-1.5">
+      <div className="flex items-center gap-3">
+        <button type="button" onClick={() => inputRef.current?.click()} aria-label={logo ? t('Cambia logo della fantasquadra') : t('Carica logo della fantasquadra')} className="shrink-0 rounded-full">
+          {logo ? (
+            <img src={logo} alt="" className="h-14 w-14 rounded-full bg-surface-container-highest object-cover ring-2 ring-outline-variant" />
+          ) : (
+            <span className={`inline-flex h-14 w-14 items-center justify-center rounded-full text-title-large font-bold ${isLightColor(color) ? 'text-on-custom-light' : 'text-on-custom'}`} style={{ background: color }}>
+              {initialOf(squad)}
+            </span>
+          )}
+        </button>
+        <div className="min-w-0 flex-1">
+          <p className="text-label-large text-on-surface-variant">{t('Logo della fantasquadra')}</p>
+          <div className="mt-1 flex flex-wrap gap-2">
+            <button type="button" className="btn btn-tonal !h-8 !px-3 !text-label-medium" onClick={() => inputRef.current?.click()}><Camera size={16} aria-hidden />{logo ? t('Cambia logo') : t('Carica logo')}</button>
+            {logo && <button type="button" className="btn btn-text btn-danger !h-8 !px-2 !text-label-medium" onClick={() => onChange(undefined)}><Trash2 size={16} aria-hidden />{t('Rimuovi')}</button>}
+          </div>
+        </div>
+        <input ref={inputRef} type="file" accept="image/*" className="sr-only" onChange={(e) => void pick(e)} />
+      </div>
+      {err && <p className="text-body-small text-error">{err}</p>}
+    </div>
+  )
+}
 
 /** Numero di maglia (o il ruolo, se manca), oppure la mascotte scelta dal giocatore con il numero in piccolo. */
 export function Jersey({ player, size = 40 }: { player?: Player; size?: number }) {

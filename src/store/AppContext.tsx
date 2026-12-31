@@ -128,7 +128,7 @@ interface Ctx {
   /** Accede con Google e restituisce i database trovati su Drive (nessun collegamento automatico). */
   connect: () => Promise<drive.DriveMeta[]>
   reconnect: () => Promise<void>
-  createLeague: (leagueName: string, teamName: string, fromCurrent: boolean, memberName?: string) => Promise<void>
+  createLeague: (leagueName: string, teamName: string, fromCurrent: boolean, memberName?: string, extra?: { squad?: string; logo?: string }) => Promise<void>
   /** `bridged`: la lega si apre dal ponte del Worker (invitato senza accesso diretto al file) */
   joinLeague: (fileId: string | null, usePicker: boolean, bridged?: boolean) => Promise<void>
   /** Invita un account Google: accesso al database su Drive + email con il link d'invito; aggiunge il membro. */
@@ -516,7 +516,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     return drive.findDbFiles()
   }, [])
 
-  const createLeague: Ctx['createLeague'] = async (leagueName, teamName, fromCurrent, memberName) => {
+  const createLeague: Ctx['createLeague'] = async (leagueName, teamName, fromCurrent, memberName, extra) => {
     if (!drive.hasValidToken()) await drive.signIn(configRef.current.clientId, true)
     const u = user ?? (await drive.getUser())
     setUser(u)
@@ -526,7 +526,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
       // la demo diventa la lega vera: rosa, regole e partite restano; partecipanti d'esempio e loro formazioni no
       base = { ...dbRef.current, leagueName, settings: { ...dbRef.current.settings, teamName }, members: [], lineups: [] }
     } else base = createEmptyDb(leagueName, teamName)
-    const mine = newMember({ name, email: u.email, admin: true }, 0)
+    const mine = newMember({
+      name,
+      email: u.email,
+      admin: true,
+      ...(extra?.squad?.trim() ? { squad: extra.squad.trim() } : {}),
+      ...(extra?.logo ? { logo: extra.logo } : {}),
+    }, 0)
     base.members = [mine]
     setMeId(mine.id)
     base.lastUpdated = Date.now()

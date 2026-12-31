@@ -5,6 +5,7 @@ import { useApp } from '../store/AppContext'
 import { useUi } from '../store/UiContext'
 import { t } from '../i18n'
 import { Fab, HeaderActions } from './Chrome'
+import { MascotImg } from './Mascots'
 import { PlayerLine } from './parts'
 import { EmptyState, PageHeader, Segmented } from './ui'
 
@@ -38,7 +39,10 @@ export function RosterView() {
         ) : <EmptyState className="card mt-4" mascot="coach" title={t('La rosa è ancora vuota.')} text={admin ? t('Aggiungi i giocatori con i loro punti base e quanto costano.') : t('Chi organizza deve prima aggiungere i giocatori.')} />
       ) : (
         <>
-          <p className="mt-4 text-body-medium text-on-surface-variant">{t('Chi scende in campo prende i suoi punti base, poi si sommano bonus e malus.')}</p>
+          <div className="mt-4 flex items-center gap-3">
+            <MascotImg kind="coach" className="h-16 w-auto shrink-0" />
+            <p className="text-body-medium text-on-surface-variant">{t('Chi scende in campo prende i suoi punti base, poi si sommano bonus e malus.')}</p>
+          </div>
           {groups.map(({ title, list }) => (
             <section key={title}>
               <h2 className="section-label">{title}</h2>

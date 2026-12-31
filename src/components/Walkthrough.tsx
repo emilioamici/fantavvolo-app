@@ -52,7 +52,7 @@ export function Walkthrough({ first }: { first: boolean }) {
       ]} />,
     },
     {
-      id: 'score', title: t('Fai punti e scala la classifica'), art: <MascotImg kind="bustF" className="h-full w-auto" />,
+      id: 'score', title: t('Fai punti e scala la classifica'), art: <MascotImg kind="trophyF" className="h-full w-auto" />,
       body: <Points items={[
         [Star, t('Chi gioca prende i punti base, più i bonus e meno i malus.')],
         [ShieldCheck, t('I punteggi li inserisce e li pubblica chi organizza la lega.')],
