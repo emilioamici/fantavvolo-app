@@ -45,6 +45,7 @@ const sid = (email) => email.replace(/\W/g, '').padEnd(40, 'x')
 async function user(browser, worker, env, seal, email, name) {
   kv.set(`sess:${sid(email)}`, await seal(env, { rt: `rt:${email}`, email, touched: Date.now() }))
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: 'it-IT', serviceWorkers: 'block' })
+  await ctx.addInitScript(() => localStorage.setItem('fantavvolo:walkthrough', '1')) // guida iniziale già vista
   const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'Authorization, Content-Type', 'Access-Control-Allow-Methods': '*' }
   await ctx.route('https://www.googleapis.com/**', (route) => {
     const req = route.request()

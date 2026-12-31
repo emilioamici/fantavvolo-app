@@ -17,7 +17,6 @@ run(async (b) => {
 
   const enter = async (email, name) => {
     const { page } = await user(b, email, name)
-    await page.addInitScript(() => localStorage.setItem('fantavvolo:walkthrough', JSON.stringify(true)))
     const errors = []; page.on('pageerror', (e) => errors.push(String(e)))
     await page.goto(`${APP}#join=${FILE}`); await ready(page)
     return { page, errors }

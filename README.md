@@ -38,7 +38,7 @@ Prove nel browser (Playwright, nella demo locale e su un Drive simulato):
 ```bash
 npm run build && npx vite preview --port 4173 &
 npm install --no-save playwright@1.63.0 && npx playwright install chromium
-node e2e/matchday.cjs [cartella-screenshot]   # anche tabs.cjs e drive.cjs; per invite.cjs vedi le istruzioni nel file
+node e2e/matchday.cjs [cartella-screenshot]   # anche guide.cjs, tabs.cjs e drive.cjs; per invite.cjs vedi le istruzioni nel file
 ```
 
 ## Pubblicazione
