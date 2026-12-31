@@ -9,7 +9,7 @@ import { useUi } from '../store/UiContext'
 import { t } from '../i18n'
 import { HeaderActions } from './Chrome'
 import { MascotImg } from './Mascots'
-import { Rank } from './parts'
+import { Rank, matchMascot } from './parts'
 import { Avatar, EmptyState, PageHeader } from './ui'
 
 export function HomeView() {
@@ -52,8 +52,13 @@ export function HomeView() {
 
         {waiting.map((m) => (
           <section key={m.id} className="card p-4">
-            <p className="text-label-large text-on-surface-variant">{now < m.at ? t('Formazioni chiuse') : t('Punteggi in arrivo')}</p>
-            <h2 className="text-title-large">{matchTitle(db, m)}</h2>
+            <div className="flex items-center gap-3">
+              <div className="min-w-0 flex-1">
+                <p className="text-label-large text-on-surface-variant">{now < m.at ? t('Formazioni chiuse') : t('Punteggi in arrivo')}</p>
+                <h2 className="text-title-large">{matchTitle(db, m)}</h2>
+              </div>
+              <MascotImg kind="whistle" className="h-16 w-auto shrink-0" />
+            </div>
             <div className="mt-3 flex flex-wrap gap-2">
               {admin && <button type="button" className="btn btn-filled" onClick={() => openSheet({ kind: 'scores', id: m.id })}><ClipboardList size={18} />{t('Inserisci i punteggi')}</button>}
               <button type="button" className="btn btn-tonal" onClick={() => openSheet({ kind: 'match', id: m.id })}>{t('Vedi le formazioni')}</button>
@@ -102,7 +107,7 @@ function LastRound({ id }: { id: string }) {
           </span>
         </span>
       </span>
-      <MascotImg kind="trophyF" className="h-24 w-auto shrink-0" />
+      <MascotImg kind={matchMascot(m)} className="h-24 w-auto shrink-0" />
     </button>
   )
 }

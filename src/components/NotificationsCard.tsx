@@ -5,6 +5,7 @@ import { LEAD_HOURS, notifyPrefs } from '../lib/notifications'
 import { isAdmin } from '../lib/game'
 import { t } from '../i18n'
 import { useApp } from '../store/AppContext'
+import { MascotImg } from './Mascots'
 import { Segmented, Toggle } from './ui'
 
 /**
@@ -39,7 +40,10 @@ export function NotificationsCard() {
 
   return (
     <div className="space-y-3">
-      <p className="text-body-small text-on-surface-variant">{t('Nell\'app trovi sempre la campanella. Attivando le notifiche le ricevi anche come avviso del telefono.')}</p>
+      <div className="flex items-center gap-3">
+        <MascotImg kind="notifF" className="h-20 w-auto shrink-0" />
+        <p className="text-body-small text-on-surface-variant">{t('Nell\'app trovi sempre la campanella. Attivando le notifiche le ricevi anche come avviso del telefono.')}</p>
+      </div>
       {!supported ? (
         <p className="notice">{t('Questo browser non supporta le notifiche di sistema. Su iPhone servono iOS 16.4+ e l\'app aggiunta alla schermata Home.')}</p>
       ) : (
