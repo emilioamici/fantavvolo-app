@@ -5,6 +5,7 @@ const FILE = 'FILEID1234567890'
 
 async function user(browser, email, name) {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: 'it-IT' })
+  await ctx.addInitScript(() => localStorage.setItem('fantavvolo:walkthrough', '1')) // guida iniziale già vista
   await ctx.route('https://www.googleapis.com/**', async (route) => {
     const req = route.request(); const u = new URL(req.url()); const m = req.method()
     const json = (o, status = 200) => route.fulfill({ status, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' }, body: JSON.stringify(o) })
