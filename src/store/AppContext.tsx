@@ -2,8 +2,8 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import type { AppDatabase, Lineup, Match, Member, Player, Rule, Score, Settings } from '../types'
 import { applyTheme, getTheme, setTheme as setStoredTheme, type Theme } from '../lib/theme'
 import { MEMBER_COLORS, createDemoDb, createEmptyDb } from '../lib/demo'
-import { captainFor, isLocked, pairId, uid, type Draft } from '../lib/game'
-import { mergeDb, sameContent } from '../lib/merge'
+import { addEvent, captainFor, isLocked, pairId, removeEvent, uid, type Draft } from '../lib/game'
+import { MATCH_GROUPS, MEMBER_GROUPS, SCORE_GROUPS, mergeDb, sameContent, touch } from '../lib/merge'
 import * as drive from '../services/googleDriveService'
 import { hasSession } from '../services/broker'
 import { PushHttpError, currentSubscription, disablePush, enablePush, pushConfigured, pushSupported, refreshPush, scheduleReminders, sendPush, testPushMessage } from '../services/push'
@@ -115,16 +115,24 @@ interface Ctx {
   /** Crea (senza `id`) o modifica una partita. */
   saveMatch: (m: Partial<Match> & Pick<Match, 'opponent' | 'home' | 'at' | 'lockAt'>) => void
   deleteMatch: (id: string) => void
-  /** Rende ufficiali i punteggi: contano per la classifica e parte la notifica. */
-  publishMatch: (id: string) => void
-  /** Riapre una giornata pubblicata per correggerla. */
+  /** Set vinti e persi. */
+  setResult: (id: string, us: number, them: number) => void
+  /** Chiude la partita: i punti vanno alle squadre, contano per la classifica e parte la notifica. */
+  closeMatch: (id: string) => void
+  /** Riapre una partita chiusa per correggerla. */
   reopenMatch: (id: string) => void
-  saveScore: (matchId: string, playerId: string, patch: Partial<Pick<Score, 'played' | 'base' | 'events'>>) => void
+  saveScore: (matchId: string, playerId: string, patch: Partial<Pick<Score, 'played' | 'base'>>) => void
+  /** Segna un bonus o malus a un giocatore. */
+  markEvent: (matchId: string, playerId: string, ruleId: string) => void
+  /** Toglie un bonus o malus: quel tocco preciso o l'ultimo. */
+  unmarkEvent: (matchId: string, playerId: string, ruleId: string, eventId?: string) => void
   /** Schiera la formazione del membro corrente; false se le formazioni sono chiuse. */
   saveLineup: (matchId: string, d: Draft) => boolean
   updateSettings: (s: Partial<Settings> & { leagueName?: string }) => void
   // drive
   syncNow: () => Promise<void>
+  /** Durante una partita: ci si aggiorna ogni pochi secondi invece che ogni minuto. Ritorna la funzione che smette. */
+  watchLive: () => () => void
   /** Accede con Google e restituisce i database trovati su Drive (nessun collegamento automatico). */
   connect: () => Promise<drive.DriveMeta[]>
   reconnect: () => Promise<void>
@@ -189,6 +197,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const dbRef = useRef(db); dbRef.current = db
   const metaRef = useRef(meta); metaRef.current = meta
   const configRef = useRef(config); configRef.current = config
+  /** schermate aperte che seguono una partita (nei passaggi tra fogli possono essere due) */
+  const [watchers, setWatchers] = useState(0)
+  const liveSync = watchers > 0
+  const watchLive = useCallback(() => { setWatchers((n) => n + 1); return () => setWatchers((n) => n - 1) }, [])
   const syncing = useRef(false)
   const again = useRef(false)
   const timer = useRef<number | undefined>(undefined)
@@ -324,9 +336,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
     const onOnline = () => void runSync()
     document.addEventListener('visibilitychange', onVis)
     window.addEventListener('online', onOnline)
-    const iv = window.setInterval(() => { if (document.visibilityState === 'visible') void runSync() }, 60_000)
-    return () => { document.removeEventListener('visibilitychange', onVis); window.removeEventListener('online', onOnline); window.clearInterval(iv) }
+    return () => { document.removeEventListener('visibilitychange', onVis); window.removeEventListener('online', onOnline) }
   }, [meta.mode, meta.fileId, runSync])
+  useEffect(() => {
+    if (meta.mode !== 'drive') return
+    if (liveSync) void runSync()
+    const iv = window.setInterval(() => { if (document.visibilityState === 'visible') void runSync() }, liveSync ? 10_000 : 60_000)
+    return () => window.clearInterval(iv)
+  }, [meta.mode, meta.fileId, liveSync, runSync])
 
   // profilo Google (best effort) quando il token è disponibile
   useEffect(() => {
@@ -444,7 +461,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const saveRule: Ctx['saveRule'] = (r) => mutate((d) => ({ ...d, rules: put(d.rules, { ...r, id: r.id ?? uid('r'), updatedAt: Date.now() }) }))
   const deleteRule: Ctx['deleteRule'] = (id) => mutate((d) => ({ ...d, rules: d.rules.filter((r) => r.id !== id), tombstones: tomb(d, [id]) }))
 
-  const editMatch = (id: string, patch: Partial<Match>) => mutate((d) => ({ ...d, matches: d.matches.map((m) => (m.id === id ? { ...m, ...patch, by: meRef.current?.id, updatedAt: Date.now() } : m)) }))
+  const editMatch = (id: string, patch: Partial<Match>) => mutate((d) => ({ ...d, matches: d.matches.map((m) => (m.id === id ? touch(m, { ...patch, by: meRef.current?.id }, MATCH_GROUPS) : m)) }))
   const saveMatch: Ctx['saveMatch'] = (m) => {
     if (m.id && dbRef.current.matches.some((x) => x.id === m.id)) { editMatch(m.id, m); return }
     mutate((d) => ({ ...d, matches: [...d.matches, { ...m, id: m.id ?? uid('g'), by: meRef.current?.id, updatedAt: Date.now() }] }))
@@ -452,18 +469,26 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const deleteMatch: Ctx['deleteMatch'] = (id) => mutate((d) => ({
     ...d, matches: d.matches.filter((m) => m.id !== id), scores: d.scores.filter((s) => s.matchId !== id), lineups: d.lineups.filter((l) => l.matchId !== id), tombstones: tomb(d, [id]),
   }))
-  const publishMatch: Ctx['publishMatch'] = (id) => {
+  const isOpen = (id: string) => dbRef.current.matches.some((m) => m.id === id && !m.publishedAt)
+  const setResult: Ctx['setResult'] = (id, us, them) => { if (isOpen(id)) editMatch(id, { us, them }) }
+  const closeMatch: Ctx['closeMatch'] = (id) => {
     const d = dbRef.current
     const m = d.matches.find((x) => x.id === id)
-    if (m) editMatch(id, { publishedAt: Date.now(), frozen: { rules: d.rules, captain: captainFor(d, { ...m, frozen: null }) } })
+    if (m && !m.publishedAt) editMatch(id, { publishedAt: Date.now(), frozen: { rules: d.rules, captain: captainFor(d, { ...m, frozen: null }) } })
   }
   const reopenMatch: Ctx['reopenMatch'] = (id) => editMatch(id, { publishedAt: null, frozen: null })
 
-  const saveScore: Ctx['saveScore'] = (matchId, playerId, patch) => mutate((d) => {
-    const id = pairId(matchId, playerId)
-    const cur = d.scores.find((s) => s.id === id) ?? { id, matchId, playerId, played: false, base: d.players.find((p) => p.id === playerId)?.base ?? 0, events: {}, updatedAt: 0 }
-    return { ...d, scores: put(d.scores, { ...cur, ...patch, updatedAt: Date.now() }) }
-  })
+  /** Una partita chiusa non si tocca: un altro admin può averla chiusa mentre si segnava. */
+  const editScore = (matchId: string, playerId: string, change: (s: Score) => Partial<Score>) => {
+    if (isOpen(matchId)) mutate((d) => {
+      const id = pairId(matchId, playerId)
+      const cur: Score = d.scores.find((s) => s.id === id) ?? { id, matchId, playerId, played: false, base: d.players.find((p) => p.id === playerId)?.base ?? 0, events: {}, updatedAt: 0 }
+      return { ...d, scores: put(d.scores, touch(cur, change(cur), SCORE_GROUPS)) }
+    })
+  }
+  const saveScore: Ctx['saveScore'] = (matchId, playerId, patch) => editScore(matchId, playerId, () => patch)
+  const markEvent: Ctx['markEvent'] = (matchId, playerId, ruleId) => editScore(matchId, playerId, (s) => addEvent(s, ruleId, meRef.current?.id))
+  const unmarkEvent: Ctx['unmarkEvent'] = (matchId, playerId, ruleId, eventId) => editScore(matchId, playerId, (s) => removeEvent(s, ruleId, eventId))
 
   const saveLineup: Ctx['saveLineup'] = (matchId, draft) => {
     const who = meRef.current
@@ -478,7 +503,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     const id = m.id ?? uid('m')
     mutate((d) => {
       const now = Date.now()
-      if (d.members.some((x) => x.id === id)) return { ...d, members: d.members.map((x) => (x.id === id ? { ...x, ...m, id, updatedAt: now } : x)) }
+      if (d.members.some((x) => x.id === id)) return { ...d, members: d.members.map((x) => (x.id === id ? touch(x, { ...m, id }, MEMBER_GROUPS, now) : x)) }
       return { ...d, members: [...d.members, newMember({ ...m, id }, d.members.length)] }
     })
     return id
@@ -668,9 +693,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
     user, config, setConfig, theme, setTheme, meId, me, setMeId, toast, notify,
     persistent, prefs, setPrefs, notifications, unread, markRead, markAllRead, clearNotifications, toastNotif, dismissToastNotif, centerOpen, setCenterOpen,
     enableNotifications, disableNotifications, sendTestPush,
-    upsertMember, deleteMember, savePlayer, removePlayer, saveRule, deleteRule, saveMatch, deleteMatch, publishMatch, reopenMatch, saveScore, saveLineup, updateSettings,
+    upsertMember, deleteMember, savePlayer, removePlayer, saveRule, deleteRule, saveMatch, deleteMatch, setResult, closeMatch, reopenMatch, saveScore, markEvent, unmarkEvent, saveLineup, updateSettings,
     demoSkipped, setDemoSkipped, offlineSkipped, setOfflineSkipped,
-    syncNow, connect, reconnect, createLeague, joinLeague, shareWith, openToInvited, disconnect, resetDemo,
+    syncNow, watchLive, connect, reconnect, createLeague, joinLeague, shareWith, openToInvited, disconnect, resetDemo,
   }
   return <AppCtx.Provider value={value}>{children}</AppCtx.Provider>
 }

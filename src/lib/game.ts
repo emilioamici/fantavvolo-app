@@ -1,4 +1,4 @@
-import type { AppDatabase, Lineup, Match, Member, Player, Role, Rule, Score, Settings } from '../types'
+import type { AppDatabase, Lineup, Match, Member, Player, Role, Rule, Score, ScoreEvent, Settings } from '../types'
 import { locale, t } from '../i18n'
 
 /** Regole del gioco: funzioni pure, senza rete né memoria del browser. */
@@ -24,9 +24,44 @@ export const hasResult = (m: Match): boolean => m.us !== undefined && m.them !==
 /** Risultato nell'ordine casa–ospiti, come il titolo. */
 export const resultText = (m: Match): string => (hasResult(m) ? (m.home ? `${m.us}–${m.them}` : `${m.them}–${m.us}`) : '')
 
-/** Bonus e malus che valgono per la partita: quelli congelati se è pubblicata, altrimenti gli attuali. */
+const LIVE_FOR = 3 * 3_600_000
+/** Si sta giocando: dall'inizio, per tre ore, finché non viene chiusa. */
+export const isLive = (m: Match, now = Date.now()): boolean => !m.publishedAt && now >= m.at && now < m.at + LIVE_FOR
+
+/** Bonus e malus che valgono per la partita: quelli congelati se è chiusa, altrimenti gli attuali. */
 export const rulesFor = (db: AppDatabase, m: Match): Rule[] => m.frozen?.rules ?? db.rules
 export const captainFor = (db: AppDatabase, m: Match): number => m.frozen?.captain ?? db.settings.captain
+
+/* ---------- bonus e malus segnati ---------- */
+const marks = (s: Score | undefined, ruleId: string): [string, ScoreEvent][] => Object.entries(s?.log ?? {}).filter(([, e]) => e.rule === ruleId && !e.off).sort(([, a], [, b]) => b.at - a.at)
+/** Quante volte un giocatore ha preso un bonus o malus. */
+export const eventCount = (s: Score | undefined, ruleId: string): number => (s?.events[ruleId] ?? 0) + marks(s, ruleId).length
+
+/** Segna un bonus o malus: chi lo riceve è per forza sceso in campo. */
+export const addEvent = (s: Score, ruleId: string, by?: string, now = Date.now()): Partial<Score> => ({ played: true, log: { ...s.log, [uid('e')]: { rule: ruleId, at: now, ...(by ? { by } : {}) } } })
+
+/** Toglie un bonus o malus: quel tocco preciso (`eventId`) o l'ultimo segnato. */
+export function removeEvent(s: Score, ruleId: string, eventId?: string): Partial<Score> {
+  const id = eventId ?? marks(s, ruleId)[0]?.[0]
+  if (id) return s.log?.[id] ? { log: { ...s.log, [id]: { ...s.log[id], off: true } } } : {}
+  const n = s.events[ruleId] ?? 0
+  return n > 0 ? { events: { ...s.events, [ruleId]: n - 1 } } : {}
+}
+
+export interface FeedItem { id: string; playerId: string; rule: Rule; at: number; by?: string }
+/** I tocchi di una partita, dal più recente. */
+export function matchFeed(db: AppDatabase, m: Match): FeedItem[] {
+  const rules = new Map(rulesFor(db, m).map((r) => [r.id, r]))
+  return db.scores.filter((s) => s.matchId === m.id && s.played)
+    .flatMap((s) => Object.entries(s.log ?? {}).flatMap(([id, e]): FeedItem[] => { const rule = rules.get(e.rule); return rule && !e.off ? [{ id, playerId: s.playerId, rule, at: e.at, by: e.by }] : [] }))
+    .sort((a, b) => b.at - a.at || b.id.localeCompare(a.id))
+}
+
+/** Perché la partita non si può ancora chiudere (`null` = si può). */
+export function closeProblem(db: AppDatabase, m: Match): string | null {
+  if (!hasResult(m) || m.us === m.them) return t('Prima inserisci il risultato.')
+  return db.scores.some((s) => s.matchId === m.id && s.played) ? null : t('Prima indica chi ha giocato.')
+}
 
 /* ---------- punti di un giocatore ---------- */
 export interface Part { rule: Rule; times: number; points: number }
@@ -43,7 +78,7 @@ export function playerPoints(score: Score | undefined, match: Match, rules: Rule
   if (!score?.played) return null
   const parts: Part[] = []
   for (const rule of rules) {
-    const times = rule.auto ? (autoApplies(rule, match) ? 1 : 0) : score.events[rule.id] ?? 0
+    const times = rule.auto ? (autoApplies(rule, match) ? 1 : 0) : eventCount(score, rule.id)
     if (times > 0) parts.push({ rule, times, points: round(rule.points * times) })
   }
   return { base: score.base, parts, total: round(score.base + parts.reduce((s, p) => s + p.points, 0)) }
@@ -172,7 +207,7 @@ function rankOver(db: AppDatabase, rounds: Array<ReturnType<typeof matchRanking>
   return list
 }
 
-/** Classifica generale: conta solo le giornate pubblicate. */
+/** Classifica generale: conta solo le partite chiuse. */
 export function standings(db: AppDatabase): Standing[] {
   const rounds = publishedMatches(db).map((m) => matchRanking(db, m))
   const now = rankOver(db, rounds)

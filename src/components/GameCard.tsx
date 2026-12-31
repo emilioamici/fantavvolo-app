@@ -27,7 +27,7 @@ export function GameCard() {
         <p className="mb-2 text-body-large">{t('I punti del capitano valgono')}</p>
         <Segmented value={String(s.captain)} options={[1, 1.5, 2, 3].map((n) => ({ id: String(n), label: `×${fmt(n)}` }))} onChange={(v) => updateSettings({ captain: Number(v) })} />
       </div>
-      <p className="text-body-small text-on-surface-variant">{t('Le giornate già pubblicate non cambiano: tengono le regole con cui sono state giocate.')}</p>
+      <p className="text-body-small text-on-surface-variant">{t('Le partite già chiuse non cambiano: tengono le regole con cui sono state giocate.')}</p>
     </div>
   )
 }

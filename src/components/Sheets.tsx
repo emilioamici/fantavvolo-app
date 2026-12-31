@@ -1,5 +1,6 @@
 import { useUi } from '../store/UiContext'
-import { MatchEditSheet, MatchSheet, ScoresSheet } from './MatchSheets'
+import { MatchEditSheet, MatchSheet } from './MatchSheets'
+import { LiveSheet, ScoresSheet } from './ScoreSheets'
 import { MemberEditSheet, MemberSheet, PlayerEditSheet, PlayerSheet, RuleEditSheet } from './EditSheets'
 
 /** Il foglio aperto: `key` fa ripartire i moduli da zero a ogni apertura. */
@@ -12,6 +13,7 @@ export function Sheets() {
       <MatchSheet {...p('match')} />
       <MatchEditSheet {...p('matchEdit')} />
       <ScoresSheet {...p('scores')} />
+      <LiveSheet {...p('live')} />
       <PlayerSheet {...p('player')} />
       <PlayerEditSheet {...p('playerEdit')} />
       <RuleEditSheet {...p('ruleEdit')} />

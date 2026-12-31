@@ -20,7 +20,7 @@ export function RankingView() {
     <div>
       <PageHeader title={t('Classifica')} subtitle={rounds === 1 ? t('Dopo 1 giornata') : t('Dopo {n} giornate', { n: rounds })} right={<HeaderActions />} />
       <Segmented value={view} options={[{ id: 'squads', label: t('Fantasquadre') }, { id: 'players', label: t('Giocatori') }]} onChange={setView} />
-      {rounds === 0 ? <EmptyState className="card mt-4" mascot="trophyF" title={t('Si parte da zero')} text={t('La classifica compare dopo la prima giornata pubblicata.')} />
+      {rounds === 0 ? <EmptyState className="card mt-4" mascot="trophyF" title={t('Si parte da zero')} text={t('La classifica compare dopo la prima partita chiusa.')} />
         : view === 'squads' ? (
           <>
             {leader && (

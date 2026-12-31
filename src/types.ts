@@ -5,6 +5,9 @@ export type Role = 'P' | 'O' | 'S' | 'C' | 'L'
 
 export interface NotifyPrefs { match: boolean; scores: boolean; member: boolean }
 
+/** Quando è cambiato ogni gruppo di campi che più persone toccano insieme: si uniscono separatamente (vedi `src/lib/merge.ts`). */
+export type Stamps = Record<string, number>
+
 /** Chi gioca al Fantavvolo (fantallenatore). */
 export interface Member {
   id: string
@@ -15,9 +18,10 @@ export interface Member {
   /** logo della fantasquadra (immagine compressa in data URL) */
   logo?: string
   email?: string
-  /** organizzatore: gestisce rosa, bonus e malus, partite, punteggi e impostazioni della lega */
+  /** admin della lega: gestisce rosa, bonus e malus, partite, punteggi e impostazioni della lega */
   admin?: boolean
   notify?: Partial<NotifyPrefs>
+  stamps?: Stamps
   updatedAt: number
 }
 
@@ -67,14 +71,18 @@ export interface Match {
   /** set vinti e persi */
   us?: number
   them?: number
-  /** punteggi ufficiali: contano per la classifica */
+  /** partita chiusa: i punti vanno alle squadre e contano per la classifica */
   publishedAt?: number | null
-  /** regole valide alla pubblicazione: se poi si cambiano, le giornate già chiuse restano com'erano */
+  /** regole valide alla chiusura: se poi si cambiano, le partite già chiuse restano com'erano */
   frozen?: { rules: Rule[]; captain: number } | null
   /** chi l'ha modificata per ultimo (non si autonotifica) */
   by?: string
+  stamps?: Stamps
   updatedAt: number
 }
+
+/** Un bonus o malus segnato con un tocco. Annullato = `off`: resta nel registro, così non torna dagli altri dispositivi. */
+export interface ScoreEvent { rule: string; at: number; by?: string; off?: true }
 
 /** Prestazione di un giocatore in una partita. */
 export interface Score {
@@ -85,8 +93,11 @@ export interface Score {
   played: boolean
   /** punti base di questa partita (di solito quelli del giocatore, ma si possono ritoccare) */
   base: number
-  /** quante volte ogni bonus o malus */
+  /** quante volte ogni bonus o malus, oltre a quelli del registro `log` */
   events: Record<string, number>
+  /** registro dei tocchi (id → tocco): due admin possono segnare lo stesso giocatore nello stesso momento senza sovrascriversi */
+  log?: Record<string, ScoreEvent>
+  stamps?: Stamps
   updatedAt: number
 }
 

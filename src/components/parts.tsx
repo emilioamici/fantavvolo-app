@@ -2,7 +2,7 @@ import { Camera, Crown, MapPin, Trash2, Trophy } from 'lucide-react'
 import { useRef, useState, type ReactNode } from 'react'
 import type { Match, Player } from '../types'
 import { compressSquadLogo, initialOf, isLightColor } from '../lib/avatar'
-import { fmt, hasResult, isLocked, matchTitle, resultText, roleName, signed, type PlayerPoints } from '../lib/game'
+import { fmt, hasResult, isLive, isLocked, matchTitle, resultText, roleName, signed, type PlayerPoints } from '../lib/game'
 import { whenText } from '../lib/notifications'
 import { countdown } from '../lib/time'
 import { useApp } from '../store/AppContext'
@@ -84,14 +84,15 @@ export const breakdown = (p: PlayerPoints): string => [t('Base {n}', { n: fmt(p.
 
 /** Lo stato di una partita in parole. */
 export function matchState(m: Match, now = Date.now()): string {
-  if (m.publishedAt) return t('Punteggi pubblicati')
+  if (m.publishedAt) return t('Partita chiusa')
   if (!isLocked(m, now)) return t('Formazioni aperte: chiudono tra {time}', { time: countdown(m.lockAt - now) })
+  if (isLive(m, now)) return t('Partita in corso')
   return now < m.at ? t('Formazioni chiuse') : t('Punteggi in arrivo')
 }
 
-/** Mascotte scelta in base al risultato: vittoria netta (3–0), vittoria, sconfitta (casa o trasferta) o attesa punteggi. */
+/** Mascotte scelta in base al risultato: vittoria netta (3–0), vittoria, sconfitta (casa o trasferta) o attesa punteggi (finché non è chiusa il risultato è parziale). */
 export function matchMascot(m: Match): Mascot {
-  if (hasResult(m)) {
+  if (m.publishedAt && hasResult(m)) {
     if (m.us! > m.them!) return m.us! - m.them! >= 3 ? 'trophyF' : 'win'
     if (m.us! < m.them!) return m.home ? 'sad' : 'sadF'
   }

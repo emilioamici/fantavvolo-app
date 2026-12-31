@@ -137,7 +137,7 @@ function RuleForm({ r, onClose }: { r?: Rule; onClose: () => void }) {
       <SelectField label={t('Quando si assegna')} value={auto} onChange={(e) => setAuto(e.target.value as AutoRule | '')}>
         {(['', 'win', 'cleanWin', 'loss'] as const).map((a) => <option key={a} value={a}>{autoLabel(a || undefined)}</option>)}
       </SelectField>
-      <p className="text-body-small text-on-surface-variant">{t('Le giornate già pubblicate non cambiano: tengono le regole con cui sono state giocate.')}</p>
+      <p className="text-body-small text-on-surface-variant">{t('Le partite già chiuse non cambiano: tengono le regole con cui sono state giocate.')}</p>
       {r && <Remove label={t('Elimina')} onClick={() => void askConfirm({ title: t('Eliminare «{name}»?', { name: r.name }), confirm: t('Elimina'), danger: true }).then((yes) => { if (yes) { deleteRule(r.id); onClose() } })} />}
     </div>
   )
@@ -199,7 +199,7 @@ function MemberForm({ m, onClose }: { m?: Member; onClose: () => void }) {
         {MEMBER_COLORS.map((c, i) => <button key={c} type="button" role="radio" aria-checked={color === c} aria-label={t('Colore {n}', { n: i + 1 })} onClick={() => setColor(c)} className={`h-10 w-10 rounded-full ${color === c ? 'outline outline-[3px] outline-offset-2 outline-primary' : ''}`} style={{ background: c }} />)}
       </div>
       {m?.email && <p className="text-body-medium text-on-surface-variant">{m.email}</p>}
-      {boss && !lastAdmin && <Toggle checked={admin} onChange={setAdmin} label={t('Organizza la lega')} hint={t('Gestisce rosa, regole, partite e punteggi')} />}
+      {boss && !lastAdmin && <Toggle checked={admin} onChange={setAdmin} label={t('Admin della lega')} hint={t('Inserisce risultati, bonus e malus e gestisce rosa, regole e partite')} />}
       {m && boss && m.id !== me?.id && !lastAdmin && <Remove label={t('Togli dalla lega')} onClick={() => void askConfirm({ title: t('Togliere {name} dalla lega?', { name: m.name }), text: t('Esce dalla classifica e perde l’accesso ai dati.'), confirm: t('Togli'), danger: true }).then((yes) => { if (yes) { deleteMember(m.id); onClose() } })} />}
     </div>
   )

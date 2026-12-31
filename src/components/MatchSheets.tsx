@@ -1,17 +1,18 @@
-import { ChevronDown, ClipboardList, LockOpen, Megaphone, Pencil, Shirt, Trash2 } from 'lucide-react'
+import { ChevronDown, ClipboardList, LockOpen, Pencil, Radio, Shirt, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import type { Match } from '../types'
-import { effectiveLineup, fmt, hasResult, isAdmin, isLocked, matchPoints, matchRanking, matchTitle, pairId, playerPoints, resultText, roleName, rulesFor, signed } from '../lib/game'
+import { effectiveLineup, fmt, hasResult, isAdmin, isLive, isLocked, matchPoints, matchRanking, matchTitle, resultText } from '../lib/game'
 import { whenText } from '../lib/notifications'
 import { fromLocalInput, toLocalInput } from '../lib/time'
 import { useNow } from '../lib/useNow'
+import { useLiveSync } from '../lib/useLiveSync'
 import { useApp } from '../store/AppContext'
 import { useUi } from '../store/UiContext'
 import { t } from '../i18n'
 import { askConfirm } from './Confirm'
 import { MascotImg } from './Mascots'
 import { CaptainMark, PlayerLine, Rank, breakdown, matchMascot, matchState } from './parts'
-import { Avatar, Segmented, Sheet, SheetSave, Stepper, TextField, Toggle } from './ui'
+import { Avatar, Segmented, Sheet, SheetSave, TextField, Toggle } from './ui'
 
 export interface SheetProps { open: boolean; id?: string; onClose: () => void }
 
@@ -27,6 +28,8 @@ function MatchDetail({ m }: { m: Match }) {
   const { db, me, deleteMatch, reopenMatch } = useApp()
   const { openSheet, goLineup } = useUi()
   const now = useNow(30_000)
+  const live = isLive(m, now)
+  useLiveSync(live)
   const locked = isLocked(m, now)
   const admin = isAdmin(me)
   const points = matchPoints(db, m)
@@ -43,14 +46,14 @@ function MatchDetail({ m }: { m: Match }) {
           <p className="text-body-medium">{whenText(m.at)}{m.place ? ` · ${m.place}` : ''}</p>
           <p className="text-body-medium text-on-surface-variant">{matchState(m, now)}</p>
         </div>
-        <MascotImg kind={hasResult(m) ? matchMascot(m) : locked ? 'whistle' : 'dig'} className="h-24 w-auto shrink-0" />
+        <MascotImg kind={locked ? matchMascot(m) : 'dig'} className="h-24 w-auto shrink-0" />
       </div>
 
       {(admin || !locked) && (
         <div className="flex flex-wrap gap-2">
           {!locked && me && <button type="button" className="btn btn-filled" onClick={() => goLineup(m.id)}><Shirt size={18} />{t('Formazione')}</button>}
-          {admin && locked && !m.publishedAt && <button type="button" className="btn btn-filled" onClick={() => openSheet({ kind: 'scores', id: m.id })}><ClipboardList size={18} />{t('Inserisci i punteggi')}</button>}
-          {admin && m.publishedAt && <button type="button" className="btn btn-tonal" onClick={() => void askConfirm({ title: t('Riaprire la giornata?'), text: t('Esce dalla classifica finché non la pubblichi di nuovo. I punteggi inseriti restano.'), confirm: t('Riapri') }).then((yes) => { if (yes) { reopenMatch(m.id); openSheet({ kind: 'scores', id: m.id }) } })}><LockOpen size={18} />{t('Riapri e correggi')}</button>}
+          {admin && locked && !m.publishedAt && <ScoreButtons id={m.id} live={live} />}
+          {admin && m.publishedAt && <button type="button" className="btn btn-tonal" onClick={() => void askConfirm({ title: t('Riaprire la partita?'), text: t('Esce dalla classifica finché non la chiudi di nuovo. I punteggi inseriti restano.'), confirm: t('Riapri') }).then((yes) => { if (yes) { reopenMatch(m.id); openSheet({ kind: 'scores', id: m.id }) } })}><LockOpen size={18} />{t('Riapri e correggi')}</button>}
           {admin && !m.publishedAt && <button type="button" className="btn btn-tonal" onClick={() => openSheet({ kind: 'matchEdit', id: m.id })}><Pencil size={18} />{t('Modifica')}</button>}
           {admin && <button type="button" className="btn btn-text btn-danger" onClick={() => void askConfirm({ title: t('Eliminare la partita?'), text: t('Si cancellano anche formazioni e punteggi.'), confirm: t('Elimina'), danger: true }).then((yes) => { if (yes) { openSheet(null); deleteMatch(m.id) } })}><Trash2 size={18} />{t('Elimina')}</button>}
         </div>
@@ -114,6 +117,17 @@ function MatchDetail({ m }: { m: Match }) {
   )
 }
 
+/** Per gli admin: segnare dal vivo o compilare tutto insieme. Durante la partita viene prima il vivo. */
+export function ScoreButtons({ id, live }: { id: string; live: boolean }) {
+  const { openSheet } = useUi()
+  return (
+    <>
+      <button type="button" className={`btn ${live ? 'btn-filled' : 'btn-tonal order-1'}`} onClick={() => openSheet({ kind: 'live', id })}><Radio size={18} />{t('Partita live')}</button>
+      <button type="button" className={`btn ${live ? 'btn-tonal' : 'btn-filled'}`} onClick={() => openSheet({ kind: 'scores', id })}><ClipboardList size={18} />{t('Punteggi e chiusura')}</button>
+    </>
+  )
+}
+
 /* ------------------------------------------------------------------ crea o modifica */
 
 export function MatchEditSheet({ open, id, onClose }: SheetProps) {
@@ -145,85 +159,6 @@ function MatchForm({ m, onClose }: { m?: Match; onClose: () => void }) {
       <Toggle checked={sameLock} onChange={setSameLock} label={t('Formazioni aperte fino all’inizio')} />
       {!sameLock && <TextField type="datetime-local" label={t('Le formazioni chiudono')} value={lock} onChange={(e) => setLock(e.target.value)} error={late ? t('Deve essere prima dell’inizio') : undefined} />}
       {start !== null && start < Date.now() && !m && <p className="notice">{t('La partita è già iniziata: varranno le ultime formazioni schierate.')}</p>}
-    </div>
-  )
-}
-
-/* ------------------------------------------------------------------ punteggi */
-
-export function ScoresSheet({ open, id, onClose }: SheetProps) {
-  const { db } = useApp()
-  const m = db.matches.find((x) => x.id === id)
-  return <Sheet open={open && !!m} onClose={onClose} title={t('Punteggi')}>{open && m && <ScoreEditor m={m} />}</Sheet>
-}
-
-/** Ogni tocco si salva da solo: si può segnare anche dal vivo, in più persone, e pubblicare alla fine. */
-function ScoreEditor({ m }: { m: Match }) {
-  const { db, saveMatch, saveScore, publishMatch } = useApp()
-  const { openSheet } = useUi()
-  const [who, setWho] = useState<string | null>(null)
-  const rules = rulesFor(db, m)
-  const manual = rules.filter((r) => !r.auto).sort((a, b) => b.points - a.points)
-  const score = (pid: string) => db.scores.find((s) => s.id === pairId(m.id, pid))
-  const players = db.players.filter((p) => !p.inactive || score(p.id)?.played).sort((a, b) => (a.number ?? 999) - (b.number ?? 999) || a.name.localeCompare(b.name))
-  const played = players.filter((p) => score(p.id)?.played).length
-  const setResult = (us: number, them: number) => saveMatch({ ...m, us, them })
-  const validResult = hasResult(m) && m.us !== m.them
-
-  const publish = async () => {
-    if (await askConfirm({ title: t('Pubblicare i punteggi?'), text: t('Entrano in classifica e i partecipanti ricevono la notifica.'), confirm: t('Pubblica') })) { publishMatch(m.id); openSheet({ kind: 'match', id: m.id }) }
-  }
-
-  return (
-    <div className="space-y-4">
-      <div className="flex items-center gap-3">
-        <p className="min-w-0 flex-1 text-body-medium text-on-surface-variant">{matchTitle(db, m)}</p>
-        <MascotImg kind="whistle" className="h-14 w-auto shrink-0" />
-      </div>
-      <section className="form-group space-y-2 p-4">
-        <h3 className="text-title-small">{t('Set vinti')}</h3>
-        {[{ name: db.settings.teamName, value: m.us ?? 0, set: (n: number) => setResult(n, m.them ?? 0) }, { name: m.opponent, value: m.them ?? 0, set: (n: number) => setResult(m.us ?? 0, n) }].map((x) => (
-          <div key={x.name} className="flex items-center justify-between gap-3"><span className="min-w-0 truncate text-body-large">{x.name}</span><Stepper label={x.name} value={x.value} max={5} onChange={x.set} /></div>
-        ))}
-      </section>
-
-      <section>
-        <div className="flex items-center justify-between"><h3 className="section-label">{t('Chi ha giocato')}</h3>
-          {played < players.length && <button type="button" className="btn btn-text" onClick={() => players.forEach((p) => { if (!score(p.id)?.played) saveScore(m.id, p.id, { played: true }) })}>{t('Tutti')}</button>}
-        </div>
-        <ul className="space-y-2">
-          {players.map((p) => {
-            const s = score(p.id)
-            const pts = playerPoints(s, m, rules)
-            const expanded = who === p.id && !!pts
-            return (
-              <li key={p.id} className="card">
-                <div className="flex items-center gap-1 pr-2">
-                  <button type="button" data-inset-focus className="min-w-0 flex-1 rounded-md p-3" aria-expanded={expanded} onClick={() => { if (!pts) saveScore(m.id, p.id, { played: true }); setWho(expanded ? null : p.id) }}>
-                    <PlayerLine player={p} detail={pts ? breakdown(pts) : `${roleName(p.role)} · ${t('non ha giocato')}`}>{pts && <span className="text-title-large font-semibold tabular-nums">{fmt(pts.total)}</span>}</PlayerLine>
-                  </button>
-                  <input type="checkbox" className="h-5 w-5 shrink-0 accent-[var(--md-sys-color-primary)]" checked={!!pts} aria-label={t('{name} ha giocato', { name: p.name })} onChange={(e) => { saveScore(m.id, p.id, { played: e.target.checked }); if (!e.target.checked) setWho(null) }} />
-                </div>
-                {expanded && s && (
-                  <div className="space-y-1 border-t border-outline-variant p-3">
-                    <div className="flex items-center justify-between gap-2 pb-2"><span className="text-title-small">{t('Punti base')}</span><Stepper label={t('Punti base')} value={s.base} text={fmt(s.base)} step={0.5} max={20} onChange={(base) => saveScore(m.id, p.id, { base })} /></div>
-                    {manual.map((r) => (
-                      <div key={r.id} className="flex items-center justify-between gap-2">
-                        <span className="min-w-0 text-body-medium"><span aria-hidden>{r.icon}</span> {r.name} <span className={r.points < 0 ? 'text-error' : 'text-success'}>{signed(r.points)}</span></span>
-                        <Stepper label={r.name} value={s.events[r.id] ?? 0} max={99} onChange={(n) => saveScore(m.id, p.id, { events: { ...s.events, [r.id]: n } })} />
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </li>
-            )
-          })}
-        </ul>
-      </section>
-
-      <p className="text-body-small text-on-surface-variant">{t('Si salva da solo a ogni tocco. Finché non pubblichi, i punti sono provvisori.')}</p>
-      <button type="button" className="btn btn-filled btn-large w-full" disabled={!played || !validResult} onClick={() => void publish()}><Megaphone size={20} />{t('Pubblica la giornata')}</button>
-      {(!played || !validResult) && <p className="text-center text-body-small text-on-surface-variant">{!validResult ? t('Prima inserisci il risultato.') : t('Prima indica chi ha giocato.')}</p>}
     </div>
   )
 }
