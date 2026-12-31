@@ -20,6 +20,13 @@ export const CHANGELOG: ChangeEntry[] = [
     ],
   },
   {
+    version: '1.8.0', date: '2026-12-31',
+    title: { it: 'Inviti su WhatsApp', en: 'Invitations on WhatsApp' },
+    items: [
+      { it: 'In Impostazioni → Lega e partecipanti c’è «Invita tramite WhatsApp»: apre un messaggio già scritto con il link della lega e le istruzioni per entrare.', en: 'In Settings → League and participants there’s “Invite via WhatsApp”: it opens a ready-made message with the league link and how to join.' },
+    ],
+  },
+  {
     version: '1.7.0', date: '2026-12-31',
     title: { it: 'Mascotte in ancora più contesti', en: 'Mascots in even more places' },
     items: [
