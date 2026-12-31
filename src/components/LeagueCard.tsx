@@ -5,11 +5,12 @@ import { t } from '../i18n'
 import { tb } from '../i18n/rich'
 import { useApp } from '../store/AppContext'
 import { useUi } from '../store/UiContext'
-import { inviteLink } from '../services/invite'
+import { inviteLink, inviteMessage, whatsappLink } from '../services/invite'
 import { isAdmin } from '../lib/game'
 import { bridgeAvailable } from '../services/bridge'
 import { askConfirm } from './Confirm'
 import { MascotPair } from './Mascots'
+import { WhatsappFilled } from './BrandIcons'
 import { Avatar, Chip, TextField } from './ui'
 
 const validEmail = (s: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s.trim())
@@ -155,10 +156,11 @@ export function LeagueCard() {
                 <button className="btn btn-tonal w-full" disabled={busy} onClick={() => void retry()}>{t('Riprova')}</button>
               </div>
             )}
-            <button className="btn btn-tonal w-full" onClick={() => void shareLink()}><Share2 size={18} />{t('Condividi il link d’invito')}</button>
+            {fileId && <a className="btn btn-tonal w-full" href={whatsappLink(inviteMessage(db.leagueName, fileId))} target="_blank" rel="noreferrer"><WhatsappFilled size={18} />{t('Invita tramite WhatsApp')}</a>}
+            <button className="btn btn-text w-full" onClick={() => void shareLink()}><Share2 size={18} />{t('Condividi il link d’invito')}</button>
           </div>
           {bridge && !app.persistent && <p className="mt-2 notice text-body-small">{t('Per far entrare gli invitati senza il selettore di Google attiva l’accesso persistente (Sincronizzazione e account).')}</p>}
-          <p className="mt-2 text-body-small text-on-surface-variant">{tb('Chi inviti accede con quell’account Google e trova già la lega. Riceve anche un’email con il link, che puoi mandare sul gruppo della squadra, ma entra solo chi hai invitato qui. Se l’app Google è in modalità <b>Testing</b>, aggiungi le email anche tra gli <b>utenti di prova</b> in Google Cloud Console.')}</p>
+          <p className="mt-2 text-body-small text-on-surface-variant">{tb('Chi inviti accede con quell’account Google e trova già la lega. Prima invia l’invito alla sua email, poi mandagli link e istruzioni su WhatsApp, anche nel gruppo della squadra: entra solo chi hai invitato qui. Se l’app Google è in modalità <b>Testing</b>, aggiungi le email anche tra gli <b>utenti di prova</b> in Google Cloud Console.')}</p>
         </Box>
       ) : (
         <p className="notice text-body-small">{t('Solo chi ha creato la lega ({owner}) può invitare.', { owner })}</p>
