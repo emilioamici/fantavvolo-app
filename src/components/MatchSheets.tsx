@@ -9,7 +9,8 @@ import { useApp } from '../store/AppContext'
 import { useUi } from '../store/UiContext'
 import { t } from '../i18n'
 import { askConfirm } from './Confirm'
-import { CaptainMark, PlayerLine, Rank, breakdown, matchState } from './parts'
+import { MascotImg } from './Mascots'
+import { CaptainMark, PlayerLine, Rank, breakdown, matchMascot, matchState } from './parts'
 import { Avatar, Segmented, Sheet, SheetSave, Stepper, TextField, Toggle } from './ui'
 
 export interface SheetProps { open: boolean; id?: string; onClose: () => void }
@@ -36,10 +37,13 @@ function MatchDetail({ m }: { m: Match }) {
 
   return (
     <div className="space-y-4">
-      <div>
-        {hasResult(m) && <p className="text-display-small font-semibold tabular-nums">{resultText(m)}</p>}
-        <p className="text-body-medium">{whenText(m.at)}{m.place ? ` · ${m.place}` : ''}</p>
-        <p className="text-body-medium text-on-surface-variant">{matchState(m, now)}</p>
+      <div className="flex items-center gap-3">
+        <div className="min-w-0 flex-1">
+          {hasResult(m) && <p className="text-display-small font-semibold tabular-nums">{resultText(m)}</p>}
+          <p className="text-body-medium">{whenText(m.at)}{m.place ? ` · ${m.place}` : ''}</p>
+          <p className="text-body-medium text-on-surface-variant">{matchState(m, now)}</p>
+        </div>
+        <MascotImg kind={hasResult(m) ? matchMascot(m) : locked ? 'whistle' : 'dig'} className="h-24 w-auto shrink-0" />
       </div>
 
       {(admin || !locked) && (
@@ -172,7 +176,10 @@ function ScoreEditor({ m }: { m: Match }) {
 
   return (
     <div className="space-y-4">
-      <p className="text-body-medium text-on-surface-variant">{matchTitle(db, m)}</p>
+      <div className="flex items-center gap-3">
+        <p className="min-w-0 flex-1 text-body-medium text-on-surface-variant">{matchTitle(db, m)}</p>
+        <MascotImg kind="whistle" className="h-14 w-auto shrink-0" />
+      </div>
       <section className="form-group space-y-2 p-4">
         <h3 className="text-title-small">{t('Set vinti')}</h3>
         {[{ name: db.settings.teamName, value: m.us ?? 0, set: (n: number) => setResult(n, m.them ?? 0) }, { name: m.opponent, value: m.them ?? 0, set: (n: number) => setResult(m.us ?? 0, n) }].map((x) => (
