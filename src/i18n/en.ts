@@ -438,7 +438,7 @@ export const EN: Record<string, string> = {
   "Schiera in tempo: le formazioni si chiudono al più tardi all’inizio della partita.": "Pick your lineup in time: lineups close when the match starts at the latest.",
   "Fai punti e scala la classifica": "Score points and climb the table",
   "Chi gioca prende i punti base, più i bonus e meno i malus.": "Everyone who plays earns their base points, plus bonuses and minus penalties.",
-  "I punteggi li inserisce e li pubblica chi organizza la lega.": "Whoever runs the league enters and publishes the scores.",
+  "I punteggi li inserisce chi organizza la lega.": "Whoever runs the league enters the scores.",
   "La classifica somma i punti di tutte le giornate.": "The table adds up the points from every round.",
   "Gioca con la squadra": "Play with your team",
   "Ti hanno invitato? Accedi con l’account Google che ha ricevuto l’invito e trovi già la lega.": "Been invited? Sign in with the Google account that received the invitation and your league is already there.",
