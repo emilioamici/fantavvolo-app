@@ -12,14 +12,6 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
-    version: '1.8.0', date: '2026-12-31',
-    title: { it: 'Logo della lega e inviti più chiari', en: 'League logo and clearer invitations' },
-    items: [
-      { it: 'In Impostazioni → Lega e partecipanti un admin può caricare il logo della lega.', en: 'In Settings → League and participants, an admin can upload the league’s logo.' },
-      { it: 'Chi inviti riceve un’email con il link per entrare e le istruzioni. Se il server lo permette ha la grafica di Fantavvolo e il logo della lega.', en: 'People you invite get an email with the link to join and instructions. If the server allows it, it has the Fantavvolo look and the league’s logo.' },
-    ],
-  },
-  {
     version: '1.6.0', date: '2026-12-31',
     title: { it: 'Partita live e più admin', en: 'Live match and more admins' },
     items: [

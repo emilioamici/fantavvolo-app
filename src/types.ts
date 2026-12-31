@@ -117,8 +117,6 @@ export interface Lineup {
 export interface Settings {
   /** nome della squadra di pallavolo vera */
   teamName: string
-  /** logo della lega (immagine compressa in data URL): si vede nell'app e nell'email d'invito */
-  leagueLogo?: string
   /** crediti per schierare titolari e riserva */
   budget: number
   /** titolari da schierare */

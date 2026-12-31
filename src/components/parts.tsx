@@ -9,8 +9,8 @@ import { useApp } from '../store/AppContext'
 import { t } from '../i18n'
 import { MascotImg, type Mascot } from './Mascots'
 
-/** Scelta del logo della fantasquadra (o della lega, con `league`): mostra il logo caricato o l'iniziale della squadra sul colore scelto. */
-export function SquadLogoPicker({ logo, squad, color, league, onChange }: { logo?: string; squad?: string; color: string; league?: boolean; onChange: (logo?: string) => void }) {
+/** Scelta del logo della fantasquadra: mostra il logo caricato o l'iniziale della squadra sul colore scelto. */
+export function SquadLogoPicker({ logo, squad, color, onChange }: { logo?: string; squad?: string; color: string; onChange: (logo?: string) => void }) {
   const inputRef = useRef<HTMLInputElement>(null)
   const [err, setErr] = useState('')
   const pick = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -23,7 +23,7 @@ export function SquadLogoPicker({ logo, squad, color, league, onChange }: { logo
   return (
     <div className="space-y-1.5">
       <div className="flex items-center gap-3">
-        <button type="button" onClick={() => inputRef.current?.click()} aria-label={league ? (logo ? t('Cambia logo della lega') : t('Carica logo della lega')) : logo ? t('Cambia logo della fantasquadra') : t('Carica logo della fantasquadra')} className="shrink-0 rounded-full">
+        <button type="button" onClick={() => inputRef.current?.click()} aria-label={logo ? t('Cambia logo della fantasquadra') : t('Carica logo della fantasquadra')} className="shrink-0 rounded-full">
           {logo ? (
             <img src={logo} alt="" className="h-14 w-14 rounded-full bg-surface-container-highest object-cover ring-2 ring-outline-variant" />
           ) : (
@@ -33,7 +33,7 @@ export function SquadLogoPicker({ logo, squad, color, league, onChange }: { logo
           )}
         </button>
         <div className="min-w-0 flex-1">
-          <p className="text-label-large text-on-surface-variant">{league ? t('Logo della lega') : t('Logo della fantasquadra')}</p>
+          <p className="text-label-large text-on-surface-variant">{t('Logo della fantasquadra')}</p>
           <div className="mt-1 flex flex-wrap gap-2">
             <button type="button" className="btn btn-tonal !h-8 !px-3 !text-label-medium" onClick={() => inputRef.current?.click()}><Camera size={16} aria-hidden />{logo ? t('Cambia logo') : t('Carica logo')}</button>
             {logo && <button type="button" className="btn btn-text btn-danger !h-8 !px-2 !text-label-medium" onClick={() => onChange(undefined)}><Trash2 size={16} aria-hidden />{t('Rimuovi')}</button>}

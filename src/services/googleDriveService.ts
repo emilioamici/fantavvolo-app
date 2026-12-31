@@ -286,10 +286,9 @@ export async function writeDb(fileId: string, db: AppDatabase, expectedVersion: 
 }
 
 /* ---------- condivisione ---------- */
-/** Condivide il file. Con `message` Google avvisa la persona via email (solo testo); senza, nessun avviso. */
 export async function shareFile(fileId: string, email: string, message?: string): Promise<void> {
-  const msg = message ? `true&emailMessage=${encodeURIComponent(message)}` : 'false'
-  await api(`/files/${encodeURIComponent(fileId)}/permissions?sendNotificationEmail=${msg}&fields=id`, {
+  const msg = message ? `&emailMessage=${encodeURIComponent(message)}` : ''
+  await api(`/files/${encodeURIComponent(fileId)}/permissions?sendNotificationEmail=true${msg}&fields=id`, {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ type: 'user', role: 'writer', emailAddress: email }),
   })

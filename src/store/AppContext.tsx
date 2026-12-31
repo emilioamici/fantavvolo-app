@@ -9,10 +9,9 @@ import { hasSession } from '../services/broker'
 import { PushHttpError, currentSubscription, disablePush, enablePush, pushConfigured, pushSupported, refreshPush, scheduleReminders, sendPush, testPushMessage } from '../services/push'
 import { enqueue, flushQueue, type QueuedPush, type SendResult } from '../services/pushQueue'
 import { DEFAULT_LEAD, buildReminders, diffNotifications, mergeNotifications, pushTargets, type Notif } from '../lib/notifications'
-import { lang, t } from '../i18n'
-import { logoAsPng } from '../lib/avatar'
-import { appUrl, clearInvite, inviteLink } from '../services/invite'
-import { mailAvailable, registerLeague, sendInviteEmails } from '../services/bridge'
+import { t } from '../i18n'
+import { clearInvite, inviteLink } from '../services/invite'
+import { registerLeague } from '../services/bridge'
 import type { GoogleConfig, GoogleUser } from '../services/googleDriveService'
 
 type SyncStatus = 'demo' | 'idle' | 'syncing' | 'offline' | 'auth' | 'error'
@@ -140,10 +139,8 @@ interface Ctx {
   createLeague: (leagueName: string, teamName: string, fromCurrent: boolean, memberName?: string, extra?: { squad?: string; logo?: string }) => Promise<void>
   /** `bridged`: la lega si apre dal ponte del Worker (invitato senza accesso diretto al file) */
   joinLeague: (fileId: string | null, usePicker: boolean, bridged?: boolean) => Promise<void>
-  /** Invita un account Google: accesso al database su Drive; aggiunge il membro. true = manca ancora l'email (`emailInvites`), false = l'ha già mandata Google. */
-  shareWith: (email: string, name?: string) => Promise<boolean>
-  /** Manda le email d'invito con la grafica dell'app; dove non riesce ripiega sull'avviso di Google Drive. */
-  emailInvites: (emails: string[]) => Promise<void>
+  /** Invita un account Google: accesso al database su Drive + email con il link d'invito; aggiunge il membro. */
+  shareWith: (email: string, name?: string) => Promise<void>
   /** Dopo gli inviti: chi è invitato trova la lega accedendo, senza link. false se il server non ha risposto (da riprovare). */
   openToInvited: () => Promise<boolean>
   disconnect: () => void
@@ -610,37 +607,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
     if (!id) throw new Error(t('Crea prima la lega su Drive.'))
     if (!drive.hasValidToken()) await drive.signIn(configRef.current.clientId, true)
     const addr = email.trim()
-    // con le email dell'app Google non avvisa; ma un indirizzo senza account Google si può invitare solo con il suo avviso
-    let toMail = await mailAvailable()
-    if (toMail) {
-      try { await drive.shareFile(id, addr) } catch (e) {
-        if (e instanceof drive.AuthError || e instanceof drive.NetworkError || e instanceof drive.NotFoundError) throw e
-        toMail = false
-      }
-    }
-    if (!toMail) await drive.shareFile(id, addr, driveMessage(id))
+    // nell'email di Drive c'è il link dell'app: chi lo apre e accede con Google entra in lega con un tocco
+    await drive.shareFile(id, addr, t('Ti invito nella lega «{name}» su Fantavvolo. Accedi con questo account Google e la trovi già lì: {link}', { name: dbRef.current.leagueName, link: inviteLink(id) }))
     try { localStorage.removeItem(bridgeRegKey(id)) } catch { /* noop */ } // l'elenco sul ponte è da aggiornare: se openToInvited non riesce ci pensa il prossimo sync
     // il profilo c'è già quando la persona accede: la riconosce dall'email
     if (!dbRef.current.members.some((m) => m.email?.toLowerCase() === addr.toLowerCase())) {
       upsertMember({ name: name?.trim() || addr[0].toUpperCase() + addr.slice(1).split('@')[0], email: addr })
     }
-    if (!toMail) notify(t('Invito inviato a {email}', { email: addr }))
-    return toMail
-  }
-
-  /** Testo dell'avviso di Google Drive: il suo pulsante apre il file, quindi si spiega di usare il link. */
-  const driveMessage = (id: string) => t('Ti invito nella lega «{name}» su Fantavvolo. Per entrare non aprire il file: vai su {link} e accedi con questo account Google. La lega è già lì: scegli la formazione e giochi.', { name: dbRef.current.leagueName, link: inviteLink(id) })
-
-  const emailInvites: Ctx['emailInvites'] = async (emails) => {
-    const id = metaRef.current.fileId
-    if (!id || !emails.length) return
-    const { leagueName, settings } = dbRef.current
-    const tk = drive.currentToken()
-    const failed = tk ? await sendInviteEmails(id, tk, emails, {
-      league: leagueName, team: settings.teamName, from: meRef.current?.name ?? user?.name ?? '', app: appUrl(), lang: lang(), logo: await logoAsPng(settings.leagueLogo),
-    }) : emails
-    // Drive avvisa solo quando si condivide: si toglie e si ridà l'accesso
-    for (const email of failed) { await drive.removeShare(id, email); await drive.shareFile(id, email, driveMessage(id)) }
+    notify(t('Invito inviato a {email}', { email: addr }))
   }
 
   const openToInvited: Ctx['openToInvited'] = async () => {
@@ -721,7 +695,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     enableNotifications, disableNotifications, sendTestPush,
     upsertMember, deleteMember, savePlayer, removePlayer, saveRule, deleteRule, saveMatch, deleteMatch, setResult, closeMatch, reopenMatch, saveScore, markEvent, unmarkEvent, saveLineup, updateSettings,
     demoSkipped, setDemoSkipped, offlineSkipped, setOfflineSkipped,
-    syncNow, watchLive, connect, reconnect, createLeague, joinLeague, shareWith, emailInvites, openToInvited, disconnect, resetDemo,
+    syncNow, watchLive, connect, reconnect, createLeague, joinLeague, shareWith, openToInvited, disconnect, resetDemo,
   }
   return <AppCtx.Provider value={value}>{children}</AppCtx.Provider>
 }
