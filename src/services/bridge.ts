@@ -1,5 +1,6 @@
 import { pushUrl } from './push'
 import { sessionId } from './broker'
+import { t } from '../i18n'
 
 /**
  * Ponte del Worker verso il database su Drive (vedi worker/src/bridge.ts): chi è invitato in una lega ma non ha accesso
@@ -12,7 +13,7 @@ let availability: Promise<boolean> | null = null
 export function bridgeAvailable(): Promise<boolean> {
   const base = pushUrl()
   if (!base) return Promise.resolve(false)
-  availability ??= fetch(base + '/health').then((r) => (r.ok ? r.json() : null)).then((j) => !!j?.bridge).catch(() => false)
+  availability ??= fetch(base + '/health').then((r) => (r.ok ? r.json() : null)).then((j) => !!j?.bridge).catch(() => { availability = null; return false }) // senza rete si richiede alla prossima
   return availability
 }
 
@@ -24,20 +25,31 @@ export async function bridgePost(path: string, token: string, body: unknown): Pr
   return { status: r.status, json: await r.json().catch(() => ({})) }
 }
 
-/** Chi ha accesso diretto al file lo affida al ponte (con la sua sessione persistente). Silenzioso se non applicabile. */
-export async function registerLeague(fileId: string, token: string): Promise<boolean> {
-  const session = sessionId()
-  if (!session || !(await bridgeAvailable())) return false
-  try { return (await bridgePost('/league/register', token, { fileId, session })).status === 200 } catch { return false }
+let registering: Promise<unknown> = Promise.resolve()
+/**
+ * Chi ha accesso diretto al file lo affida al ponte (con la sua sessione persistente) e aggiorna l'elenco degli invitati.
+ * true = fatto, false = il server non ha risposto (da riprovare), null = non applicabile (nessun server o nessuna sessione persistente).
+ * Una alla volta: KV rifiuta scritture ravvicinate sulla stessa chiave.
+ */
+export function registerLeague(fileId: string, token: string): Promise<boolean | null> {
+  const next = registering.then(async () => {
+    const session = sessionId()
+    if (!pushUrl() || !session) return null
+    try {
+      const { status } = await bridgePost('/league/register', token, { fileId, session })
+      return status === 503 ? null : status === 200 // 503 = ponte non configurato sul server
+    } catch { return false }
+  })
+  registering = next
+  return next
 }
 
 export interface BridgeLeague { id: string; name: string; modifiedTime: string }
 
-/** Le leghe a cui questo account è stato invitato e che si possono aprire dal ponte. */
+/** Le leghe a cui questo account è stato invitato e che si possono aprire dal ponte. Lancia se il server non risponde: non vuol dire «nessun invito». */
 export async function myLeagues(token: string): Promise<BridgeLeague[]> {
-  if (!(await bridgeAvailable())) return []
-  try {
-    const r = await bridgePost('/league/mine', token, {})
-    return r.status === 200 && Array.isArray(r.json.leagues) ? (r.json.leagues as BridgeLeague[]) : []
-  } catch { return [] }
+  if (!pushUrl()) return []
+  const r = await bridgePost('/league/mine', token, {}).catch(() => null)
+  if (!r || r.status >= 500 || r.status === 429) throw new Error(t('Non riesco a controllare i tuoi inviti: il server non risponde. Riprova tra poco.'))
+  return r.status === 200 && Array.isArray(r.json.leagues) ? (r.json.leagues as BridgeLeague[]) : []
 }

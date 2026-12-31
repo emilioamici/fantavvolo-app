@@ -57,7 +57,9 @@ export function Gate({ reconnect = false }: { reconnect?: boolean }) {
     const ids = new Set<string>()
     const token = drive.currentToken()
     if (token) {
-      const extra = (await myLeagues(token)).filter((h) => !found.some((f) => f.id === h.id))
+      // chi ha già una lega sua entra comunque; chi non ne ha vede l'errore, invece di un «nessuna lega» che lo spinge a crearne un'altra
+      const invited = await myLeagues(token).catch((e) => { if (found.length) return []; throw e })
+      const extra = invited.filter((h) => !found.some((f) => f.id === h.id))
       extra.forEach((h) => ids.add(h.id))
       list = [...found, ...extra.map((h): drive.DriveMeta => ({ id: h.id, name: h.name, version: '', modifiedTime: h.modifiedTime }))]
     }
@@ -180,7 +182,7 @@ export function Gate({ reconnect = false }: { reconnect?: boolean }) {
 
             <div className="form-group space-y-2 p-4">
               <p className="flex items-center gap-2 text-title-small"><Mail size={16} className="text-primary" />{t('Hai ricevuto un invito?')}</p>
-              <p className="text-body-small text-on-surface-variant">{tb('Gli inviti arrivano per email. Chiedi a chi ha creato la lega di invitare <b>{email}</b>, poi apri il link nell’email oppure cerca di nuovo.', { email: user?.email ?? t('la tua email') })}</p>
+              <p className="text-body-small text-on-surface-variant">{tb('Chiedi a chi ha creato la lega di invitare <b>{email}</b>, poi tocca «Cerca di nuovo»: la lega si apre da sola.', { email: user?.email ?? t('la tua email') })}</p>
               <button className="btn btn-tonal w-full" disabled={busy} onClick={() => void search()}>{busy ? <Spinner size={18} /> : <RefreshCw size={18} />}{t('Cerca di nuovo')}</button>
               {pickerOk && <button className="btn btn-text w-full !whitespace-normal" disabled={busy} onClick={() => void guard(() => app.joinLeague(null, true))}>{t('Scegli il file della lega condiviso con te')}</button>}
             </div>
