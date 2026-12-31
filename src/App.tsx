@@ -14,6 +14,7 @@ import { Sheets } from './components/Sheets'
 import { UpdatePrompt } from './components/UpdatePrompt'
 import { WhatsNew } from './components/WhatsNew'
 import { Walkthrough } from './components/Walkthrough'
+import { Handbook } from './components/Handbook'
 import { Gate } from './components/Gate'
 import { useApp } from './store/AppContext'
 import { useUi } from './store/UiContext'
@@ -85,6 +86,7 @@ export default function App() {
       )}
       {/* prima apertura: la guida viene prima dell'accesso (non al ritorno dal login di Google) */}
       <Walkthrough first={gate === 'login' && !hasSession()} />
+      <Handbook />
       <ConfirmHost />
       <UpdatePrompt />
     </MotionConfig>
