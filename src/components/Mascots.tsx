@@ -1,7 +1,7 @@
-/** Mascotte di Trainer Team. Per cambiarle basta sostituire i file in public/brand (stesso nome) e, per l'icona, scripts/gen-icons.py. */
-export type Mascot = 'runner' | 'runnerF' | 'face' | 'faceF' | 'bust' | 'bustF' | 'coach'
+/** Mascotte di pallavolo di Fantavvolo. Per cambiarle basta sostituire i file in public/brand (stesso nome) e, per l'icona, scripts/gen-icons.py. */
+export type Mascot = 'boy' | 'girl' | 'face' | 'faceF' | 'bust' | 'bustF' | 'coach'
 const FILE: Record<Mascot, string> = {
-  runner: 'corsa', runnerF: 'corsa-f', face: 'corsa-face', faceF: 'corsa-f-face', bust: 'corsa-bust', bustF: 'corsa-f-bust', coach: 'coach-bust',
+  boy: 'volley', girl: 'volley-f', face: 'volley-face', faceF: 'volley-f-face', bust: 'volley-bust', bustF: 'volley-f-bust', coach: 'coach-bust',
 }
 
 export function MascotImg({ kind, className = '' }: { kind: Mascot; className?: string }) {

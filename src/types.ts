@@ -19,12 +19,17 @@ export interface Member {
   updatedAt: number
 }
 
+/** Mascotte del giocatore: ragazzo o ragazza. */
+export type PlayerMascot = 'boy' | 'girl'
+
 /** Giocatore vero della squadra di pallavolo. */
 export interface Player {
   id: string
   name: string
   number?: number
   role: Role
+  /** mascotte del giocatore (ragazzo o ragazza) */
+  mascot?: PlayerMascot
   /** punti base: li prende ogni volta che scende in campo, prima di bonus e malus */
   base: number
   /** quanto costa schierarlo, in crediti */

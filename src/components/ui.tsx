@@ -288,7 +288,7 @@ export function Accordion({ title, summary, icon, open, onToggle, children }: {
 }
 
 /** Stato vuoto centrato con mascotte. */
-export function EmptyState({ mascot = 'runner', title, text, action, className = 'card' }: { mascot?: Mascot; title: string; text?: string; action?: ReactNode; className?: string }) {
+export function EmptyState({ mascot = 'boy', title, text, action, className = 'card' }: { mascot?: Mascot; title: string; text?: string; action?: ReactNode; className?: string }) {
   return (
     <div className={`flex flex-col items-center px-6 py-10 text-center ${className}`}>
       <MascotImg kind={mascot} className="mb-3 h-28 w-auto" />

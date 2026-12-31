@@ -53,7 +53,7 @@ export function createDemoDb(now = Date.now()): AppDatabase {
     ['Matteo Serra', 4, 'S', 6.5, 15], ['Nicola Ferri', 11, 'S', 6, 12], ['Simone Leone', 8, 'S', 5.5, 9], ['Fabio Neri', 13, 'S', 5, 6],
     ['Giorgio Testa', 5, 'C', 6, 11], ['Paolo Villa', 10, 'C', 6, 10], ['Enrico Sala', 17, 'C', 5, 6], ['Dario Longo', 3, 'L', 6.5, 11],
   ]
-  db.players = players.map(([name, number, role, base, price], i): Player => ({ id: `p-${i}`, name, number, role, base, price, updatedAt: old }))
+  db.players = players.map(([name, number, role, base, price], i): Player => ({ id: `p-${i}`, name, number, role, mascot: 'boy', base, price, updatedAt: old }))
 
   const games: Array<[string, boolean, number, number?, number?]> = [
     ['Pallavolo Ripalta', true, -28, 3, 1], ['Volley Montecchio', false, -21, 0, 3], ['Dopolavoro Volley', true, -14, 3, 0], ['Virtus Borgo', false, -7, 3, 2],

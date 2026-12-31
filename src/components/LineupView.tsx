@@ -10,6 +10,7 @@ import { useApp } from '../store/AppContext'
 import { useUi } from '../store/UiContext'
 import { t } from '../i18n'
 import { HeaderActions } from './Chrome'
+import { MascotImg } from './Mascots'
 import { PlayerLine } from './parts'
 import { Chip, EmptyState, PageHeader } from './ui'
 
@@ -25,7 +26,7 @@ export function LineupView() {
   if (!match) {
     return (
       <div>{header}
-        <EmptyState mascot="runnerF" title={t('Nessuna formazione da schierare')} text={t('Si apre quando c’è una partita in programma.')}
+        <EmptyState mascot="girl" title={t('Nessuna formazione da schierare')} text={t('Si apre quando c’è una partita in programma.')}
           action={isAdmin(me) && <button type="button" className="btn btn-filled" onClick={() => openSheet({ kind: 'matchEdit' })}>{t('Nuova partita')}</button>} />
       </div>
     )
@@ -128,7 +129,16 @@ function Court({ chosen, draft, size, reserve, onRemove }: { chosen: Player[]; d
             <li key={p?.id ?? i} className="flex w-1/3 justify-center">
               {p ? (
                 <button type="button" onClick={() => onRemove(p)} aria-label={t('Togli {name}', { name: p.name })} className="flex w-full flex-col items-center gap-1 rounded-md p-1">
-                  <span className={`flex h-12 w-12 items-center justify-center rounded-full text-title-medium font-bold ${draft.captainId === p.id ? 'bg-tertiary-container text-on-tertiary-container' : 'bg-primary-container text-on-primary-container'}`}>{draft.captainId === p.id ? <Crown size={22} /> : p.number ?? p.role}</span>
+                  {p.mascot ? (
+                    <span className={`relative flex h-12 w-12 items-center justify-center rounded-full ${draft.captainId === p.id ? 'bg-tertiary-container ring-2 ring-tertiary' : 'bg-primary-container'}`}>
+                      <MascotImg kind={p.mascot === 'girl' ? 'faceF' : 'face'} className="h-10 w-10 object-contain" />
+                      {draft.captainId === p.id
+                        ? <span className="absolute -right-1 -top-1 flex h-5 w-5 items-center justify-center rounded-full bg-tertiary text-on-tertiary"><Crown size={12} /></span>
+                        : p.number !== undefined && <span className="absolute -bottom-0.5 -right-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-bold leading-none text-on-primary">{p.number}</span>}
+                    </span>
+                  ) : (
+                    <span className={`flex h-12 w-12 items-center justify-center rounded-full text-title-medium font-bold ${draft.captainId === p.id ? 'bg-tertiary-container text-on-tertiary-container' : 'bg-primary-container text-on-primary-container'}`}>{draft.captainId === p.id ? <Crown size={22} /> : p.number ?? p.role}</span>
+                  )}
                   <span className="max-w-full truncate text-label-medium">{p.name.split(' ').at(-1)}</span>
                 </button>
               ) : <span className="flex flex-col items-center gap-1 p-1"><span className="h-12 w-12 rounded-full border-2 border-dashed border-current" /><span className="text-label-medium">{t('Posto vuoto')}</span></span>}

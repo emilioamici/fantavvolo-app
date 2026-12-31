@@ -12,6 +12,14 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '1.1.0', date: '2026-12-31',
+    title: { it: 'Mascotte della pallavolo', en: 'Volleyball mascots' },
+    items: [
+      { it: 'Nuove mascotte dedicate alla pallavolo (ragazzo, ragazza e allenatore) e nuova icona dell’app.', en: 'New volleyball mascots (boy, girl and coach) and a refreshed app icon.' },
+      { it: 'Ora puoi assegnare una mascotte ragazzo o ragazza (o solo la maglia) a ogni giocatore della rosa.', en: 'You can now assign a boy or girl mascot (or just the jersey) to each player on the roster.' },
+    ],
+  },
+  {
     version: '1.0.1', date: '2026-12-31',
     title: { it: 'Manutenzione', en: 'Maintenance' },
     items: [

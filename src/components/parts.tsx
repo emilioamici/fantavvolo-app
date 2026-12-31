@@ -6,9 +6,22 @@ import { whenText } from '../lib/notifications'
 import { countdown } from '../lib/time'
 import { useApp } from '../store/AppContext'
 import { t } from '../i18n'
+import { MascotImg } from './Mascots'
 
-/** Numero di maglia (o il ruolo, se manca). */
+/** Numero di maglia (o il ruolo, se manca), oppure la mascotte scelta dal giocatore con il numero in piccolo. */
 export function Jersey({ player, size = 40 }: { player?: Player; size?: number }) {
+  if (player?.mascot) {
+    return (
+      <span aria-hidden className="relative inline-flex shrink-0 items-center justify-center rounded-md bg-primary-container" style={{ width: size, height: size }}>
+        <MascotImg kind={player.mascot === 'girl' ? 'faceF' : 'face'} className="h-[92%] w-[92%] object-contain" />
+        {player.number !== undefined && (
+          <span className="absolute -bottom-1 -right-1 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-primary px-1 text-[10px] font-bold leading-none text-on-primary ring-2 ring-surface-container">
+            {player.number}
+          </span>
+        )}
+      </span>
+    )
+  }
   return <span aria-hidden className="inline-flex shrink-0 items-center justify-center rounded-md bg-primary-container font-bold text-on-primary-container" style={{ width: size, height: size, fontSize: size * 0.42 }}>{player?.number ?? player?.role ?? '?'}</span>
 }
 
