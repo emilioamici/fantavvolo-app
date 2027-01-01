@@ -11,18 +11,18 @@ Web app **PWA mobile-first**; il database è **un file JSON su Google Drive**, c
 1. Chi **organizza** inserisce la rosa (ruolo e costo di ogni giocatore), i bonus e malus e le partite.
 2. Ogni partecipante schiera i titolari entro il budget, sceglie un **capitano** (punti moltiplicati) e una **riserva**.
 3. All'inizio della partita (o all'orario scelto) le formazioni si chiudono e diventano visibili a tutti.
-4. Admin e gestori della lega segnano risultato, bonus e malus: prima della partita, dal vivo con **Partita live**, anche in più persone insieme, oppure dopo. Finita la partita danno un **voto** (da 1 a 10, con i mezzi punti) a chi ha giocato.
+4. Admin e gestori della lega segnano risultato, bonus e malus: prima della partita, dal vivo con **Partita live**, anche in più persone insieme, oppure dopo. Finita la partita controllano che risulti in campo chi ha giocato.
 5. Alla fine, o in un momento successivo, un admin **chiude la partita**: i punti vanno alle squadre in base a chi hanno schierato ed entrano in classifica.
 
-Chi crea la lega è **admin** e in *Impostazioni → Lega e partecipanti* può dare un ruolo agli altri: un altro admin fa tutto, un **gestore lega** inserisce solo risultati, voti, bonus e malus.
+Chi crea la lega è **admin** e in *Impostazioni → Lega e partecipanti* può dare un ruolo agli altri: un altro admin fa tutto, un **gestore lega** inserisce solo risultati, bonus e malus.
 
-**Punti di un giocatore** = voto + bonus − malus, solo se è sceso in campo.
+**Punti di un giocatore** = bonus − malus, solo se è sceso in campo (chi gioca senza prenderne fa 0). Non ci sono voti.
 **Punti della fantasquadra** = somma dei titolari, con il capitano moltiplicato (anche se i suoi punti sono negativi).
 
 - La riserva entra al posto del primo titolare che non gioca, senza il bonus del capitano.
 - Chi non schiera tiene l'ultima formazione.
 - Alcuni bonus (vittoria, vittoria 3–0) si assegnano da soli dal risultato.
-- Le partite chiuse prima della 1.11.0 tengono i vecchi punti base; se si riaprono, i punti base diventano il voto da correggere.
+- Le partite chiuse prima della 1.12.0 tengono i punti di allora (con il voto o i punti base); se si riaprono, si ricalcolano con soli bonus e malus.
 - Alla chiusura le regole si congelano: cambiarle dopo non tocca le partite già chiuse.
 - Budget, numero di titolari, moltiplicatore e formazione per ruoli si scelgono in *Impostazioni → Regole del gioco*.
 

@@ -109,7 +109,7 @@ export function buildReminders(db: AppDatabase, me: Member | null, lead: number,
         })
       }
     }
-    if (canScore(me)) out.push({ key: `todo:${m.id}:${m.at}`, at: m.at + AFTER_MATCH, until: m.at + 7 * 24 * HOUR, kind: 'todo', matchId: m.id, title: t('Com’è andata?'), body: isAdmin(me) ? t('Inserisci voti e punteggi di {match} e chiudi la partita.', { match: vs(m) }) : t('Inserisci voti e punteggi di {match}.', { match: vs(m) }) })
+    if (canScore(me)) out.push({ key: `todo:${m.id}:${m.at}`, at: m.at + AFTER_MATCH, until: m.at + 7 * 24 * HOUR, kind: 'todo', matchId: m.id, title: t('Com’è andata?'), body: isAdmin(me) ? t('Inserisci i punteggi di {match} e chiudi la partita.', { match: vs(m) }) : t('Inserisci i punteggi di {match}.', { match: vs(m) }) })
   }
   return out.sort((a, b) => a.at - b.at)
 }

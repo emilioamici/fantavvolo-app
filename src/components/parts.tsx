@@ -81,10 +81,10 @@ export function PlayerLine({ player, detail, children }: { player?: Player; deta
 
 const partText = (x: Part): string => `${x.rule.icon} ${x.rule.name}${x.times > 1 ? ` ×${x.times}` : ''} ${signed(x.points)}`
 /** Un inizio e poi bonus e malus: «non ha giocato · 👕 Dimentica la divisa −3» */
-export const withParts = (first: string, parts: Part[]): string => [first, ...parts.map(partText)].join(' · ')
-/** «Voto 6,5 · 🎯 Ace ×2 +6 · 🥅 Battuta sbagliata −1» */
+export const withParts = (first: string | null, parts: Part[]): string => [...(first ? [first] : []), ...parts.map(partText)].join(' · ')
+/** «🎯 Ace ×2 +6 · 🥅 Battuta sbagliata −1»; le partite chiuse con le regole di prima cominciano dal voto o dai punti base. */
 export const breakdown = (p: PlayerPoints): string =>
-  withParts(p.base !== undefined ? t('Base {n}', { n: fmt(p.base) }) : p.vote !== undefined ? t('Voto {n}', { n: fmt(p.vote) }) : t('senza voto'), p.parts)
+  withParts(p.base !== undefined ? t('Base {n}', { n: fmt(p.base) }) : p.vote !== undefined ? t('Voto {n}', { n: fmt(p.vote) }) : p.parts.length ? null : t('nessun bonus o malus'), p.parts)
 
 /** Lo stato di una partita in parole. */
 export function matchState(m: Match, now = Date.now()): string {

@@ -39,7 +39,7 @@ run(async (b) => {
   await p.waitForTimeout(400); await shot(p, 'partita-nuova')
   await p.getByRole('button', { name: 'Salva' }).click()
   await p.getByRole('button', { name: /Prova Volley/ }).click()
-  await p.getByRole('button', { name: 'Voti e chiusura' }).click()
+  await p.getByRole('button', { name: 'Punteggi e chiusura' }).click()
   const publish = p.getByRole('button', { name: 'Chiudi la partita' })
   ok(await publish.isDisabled(), 'senza risultato non si chiude')
   for (let i = 0; i < 3; i++) await p.getByRole('button', { name: 'Più: Avvolo Volley' }).click()
@@ -47,11 +47,9 @@ run(async (b) => {
   await p.getByRole('button', { name: /^Tommaso Riva/ }).click()
   await p.getByRole('button', { name: 'Più: Ace' }).click(); await p.getByRole('button', { name: 'Più: Ace' }).click()
   await p.getByRole('button', { name: 'Più: Battuta sbagliata' }).click()
-  ok(await publish.isDisabled() && await p.getByText('Mancano i voti di 12 giocatori.').count() === 1, 'senza voti non si chiude')
-  await shot(p, 'voti-da-dare')
-  for (const x of await p.getByRole('button', { name: /^Più: Voto di/ }).all()) await x.click()
-  // voto 6, due ace +6, battuta −1, vittoria +2, 3–0 +1
-  ok(/14/.test(await p.getByRole('button', { name: /^Tommaso Riva/ }).innerText()), 'punti del giocatore: 6 + 6 − 1 + 2 + 1 = 14')
+  // due ace +6, battuta −1, vittoria +2, 3–0 +1
+  ok(/\n8$/.test((await p.getByRole('button', { name: /^Tommaso Riva/ }).innerText()).trim()), 'punti del giocatore: 6 − 1 + 2 + 1 = 8')
+  ok(await p.getByRole('button', { name: /^Più: Voto/ }).count() === 0, 'non si danno voti')
   await p.waitForTimeout(300); await shot(p, 'punteggi')
   await publish.click()
   await p.getByRole('alertdialog').getByRole('button', { name: 'Chiudi la partita' }).click()

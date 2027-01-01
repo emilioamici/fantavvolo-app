@@ -205,7 +205,7 @@ function MemberForm({ m, onClose }: { m?: Member; onClose: () => void }) {
         <div>
           <p id="league-role" className="mb-2 text-label-large text-on-surface-variant">{t('Ruolo nella lega')}</p>
           <div role="radiogroup" aria-labelledby="league-role" className="space-y-2">
-            {([['player', t('Partecipante'), t('Gioca con la sua fantasquadra')], ['manager', t('Gestore lega'), t('Inserisce solo risultati, voti, bonus e malus, anche in Partita live')], ['admin', t('Admin'), t('Fa tutto: chiude le partite, gestisce rosa, regole, calendario e ruoli')]] as const).map(([id, label, hint]) => (
+            {([['player', t('Partecipante'), t('Gioca con la sua fantasquadra')], ['manager', t('Gestore lega'), t('Inserisce solo risultati, bonus e malus, anche in Partita live')], ['admin', t('Admin'), t('Fa tutto: chiude le partite, gestisce rosa, regole, calendario e ruoli')]] as const).map(([id, label, hint]) => (
               <button key={id} type="button" role="radio" aria-checked={role === id} onClick={() => setRole(id)} className={`option ${role === id ? 'option-selected' : ''}`}>
                 <span className="min-w-0 flex-1"><span className="block text-title-small">{label}</span><span className="block text-body-small">{hint}</span></span>
                 {role === id && <Check size={20} aria-hidden className="shrink-0" />}

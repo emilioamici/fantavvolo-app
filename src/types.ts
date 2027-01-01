@@ -20,7 +20,7 @@ export interface Member {
   email?: string
   /** admin della lega: gestisce rosa, bonus e malus, partite, punteggi e impostazioni della lega */
   admin?: boolean
-  /** gestore lega: segna solo risultati, voti, bonus e malus (chi è admin fa già tutto) */
+  /** gestore lega: segna solo risultati, bonus e malus (chi è admin fa già tutto) */
   manager?: boolean
   notify?: Partial<NotifyPrefs>
   stamps?: Stamps
@@ -38,7 +38,7 @@ export interface Player {
   role: Role
   /** mascotte del giocatore (ragazzo o ragazza) */
   mascot?: PlayerMascot
-  /** punti base: non contano più (dalla 1.11.0 conta il voto), restano nei dati per i dispositivi non ancora aggiornati */
+  /** punti base: non contano più (dalla 1.12.0 contano solo bonus e malus), restano nei dati per i dispositivi non ancora aggiornati */
   base: number
   /** quanto costa schierarlo, in crediti */
   price: number
@@ -76,7 +76,7 @@ export interface Match {
   /** partita chiusa: i punti vanno alle squadre e contano per la classifica */
   publishedAt?: number | null
   /** regole valide alla chiusura: se poi si cambiano, le partite già chiuse restano com'erano */
-  frozen?: { rules: Rule[]; captain: number; /** i punti partono dal voto; assente = chiusa prima della 1.11.0, valgono i punti base */ votes?: true } | null
+  frozen?: { rules: Rule[]; captain: number; /** solo bonus e malus (dalla 1.12.0); assente = chiusa con le regole di prima */ bonusOnly?: true; /** i punti partono dal voto; assente = chiusa prima della 1.11.0, valgono i punti base. Con `bonusOnly` serve solo ai dispositivi fermi alla 1.11.0 */ votes?: true } | null
   /** chi l'ha modificata per ultimo (non si autonotifica) */
   by?: string
   stamps?: Stamps
@@ -93,7 +93,7 @@ export interface Score {
   matchId: string
   playerId: string
   played: boolean
-  /** voto dopo la partita, da 1 a 10 con i mezzi punti; assente = da dare */
+  /** voto da 1 a 10: vale solo nelle partite chiuse con la 1.11.0 */
   vote?: number
   /** punti base: valgono solo nelle partite chiuse prima della 1.11.0 */
   base: number

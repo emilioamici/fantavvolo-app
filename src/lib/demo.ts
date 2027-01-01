@@ -61,11 +61,10 @@ export function createDemoDb(now = Date.now()): AppDatabase {
   ]
   db.matches = games.map(([opponent, home, days, us, them], i): Match => {
     const start = at(days, 20)
-    return { id: `g-${i}`, opponent, home, place: home ? 'Palestra comunale' : undefined, at: start, lockAt: start, ...(us !== undefined ? { us, them, publishedAt: start + 3 * 3_600_000, frozen: { rules: db.rules, captain: db.settings.captain, votes: true } } : {}), by: 'm-0', updatedAt: old }
+    return { id: `g-${i}`, opponent, home, place: home ? 'Palestra comunale' : undefined, at: start, lockAt: start, ...(us !== undefined ? { us, them, publishedAt: start + 3 * 3_600_000, frozen: { rules: db.rules, captain: db.settings.captain, votes: true, bonusOnly: true } } : {}), by: 'm-0', updatedAt: old }
   })
 
   const roll = dice(42)
-  const grade = dice(7)
   const upTo = (n: number) => Math.floor(roll() * (n + 1))
   for (const m of db.matches.filter((x) => x.publishedAt)) {
     const mvp = upTo(db.players.length - 1)
@@ -76,8 +75,7 @@ export function createDemoDb(now = Date.now()): AppDatabase {
         'r-dig': upTo(p.role === 'L' ? 5 : 1), 'r-serve': upTo(p.role === 'L' ? 0 : 3), 'r-out': upTo(p.role === 'L' ? 0 : 3), 'r-receive': upTo(['L', 'S'].includes(p.role) ? 2 : 0),
         'r-mvp': i === mvp ? 1 : 0, 'r-late': roll() > 0.92 ? 1 : 0,
       }
-      const vote = p.base + Math.floor(grade() * 5) * 0.5 - 1
-      db.scores.push({ id: pairId(m.id, p.id), matchId: m.id, playerId: p.id, played, ...(played ? { vote } : {}), base: p.base, events: played ? Object.fromEntries(Object.entries(ev).filter(([, n]) => n > 0)) : {}, updatedAt: m.at } satisfies Score)
+      db.scores.push({ id: pairId(m.id, p.id), matchId: m.id, playerId: p.id, played, base: p.base, events: played ? Object.fromEntries(Object.entries(ev).filter(([, n]) => n > 0)) : {}, updatedAt: m.at } satisfies Score)
     })
   }
 

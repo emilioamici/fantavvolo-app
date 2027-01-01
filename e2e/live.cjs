@@ -43,7 +43,7 @@ run(async (b) => {
   // lo stesso giocatore, nello stesso istante, da due telefoni
   await Promise.all([ada, bea].map((p) => p.getByRole('button', { name: /^Ace \+3/ }).click()))
   await bea.getByRole('button', { name: /^Battuta sbagliata/ }).click()
-  const tile = (p) => p.getByRole('button', { name: /^Tommaso Riva, 5$/ }) // due ace +6, battuta −1, voto ancora da dare
+  const tile = (p) => p.getByRole('button', { name: /^Tommaso Riva, 5$/ }) // due ace +6, battuta −1
   await Promise.all([ada, bea].map((p) => tile(p).waitFor({ timeout: 25000 }).then(() => true, () => false))).then((r) => ok(r.every(Boolean), 'i tocchi contemporanei di admin e gestore si sommano su entrambi i telefoni'))
   await shot(ada, 'partita-live')
   await ada.getByRole('dialog').getByText('Ultimi inserimenti').scrollIntoViewIfNeeded(); await ada.waitForTimeout(300); await shot(ada, 'partita-live-ultimi')
@@ -58,14 +58,14 @@ run(async (b) => {
   const close = ada.getByRole('button', { name: 'Chiudi la partita' })
   ok(await close.isDisabled(), 'senza risultato non si chiude')
   for (let i = 0; i < 3; i++) await ada.getByRole('button', { name: 'Più: Avvolo Volley' }).click()
-  ok(await close.isDisabled() && await ada.getByText('Manca il voto di 1 giocatore.').count() === 1, 'senza voto non si chiude')
-  // il voto lo dà la gestore, dal suo telefono
-  await bea.getByRole('button', { name: 'Partita finita? Dai i voti' }).click()
-  for (let i = 0; i < 3; i++) await bea.getByRole('button', { name: 'Più: Voto di Tommaso Riva' }).click()
-  await bea.waitForTimeout(300); await shot(bea, 'voti-gestore')
-  // 7 di voto, due ace +6, vittoria +2, 3–0 +1
-  ok(await ada.getByRole('button', { name: /^Tommaso Riva, 16$/ }).waitFor({ timeout: 25000 }).then(() => true, () => false), 'il voto della gestore arriva all’admin')
-  await close.click(); await ada.getByRole('alertdialog').getByText(/scesi in campo: 1 su 12/).waitFor()
+  // un compagno che ha giocato senza bonus né malus lo spunta la gestore, dal suo telefono
+  await bea.getByRole('button', { name: 'Controlla chi ha giocato' }).click()
+  await bea.getByRole('checkbox', { name: 'Davide Conti ha giocato' }).click()
+  await bea.waitForTimeout(300); await shot(bea, 'punteggi-gestore')
+  // due ace +6, vittoria +2, 3–0 +1; a Davide solo vittoria e 3–0
+  ok(await ada.getByRole('button', { name: /^Tommaso Riva, 9$/ }).count() === 1, 'i punti sono solo bonus e malus')
+  ok(await ada.getByRole('button', { name: /^Davide Conti, 3$/ }).waitFor({ timeout: 25000 }).then(() => true, () => false), 'chi ha giocato, segnato dalla gestore, arriva all’admin')
+  await close.click(); await ada.getByRole('alertdialog').getByText(/scesi in campo: 2 su 12/).waitFor()
   await ada.waitForTimeout(300); await shot(ada, 'chiusura')
   await ada.getByRole('alertdialog').getByRole('button', { name: 'Chiudi la partita' }).click()
   await ada.getByText('Classifica della giornata').waitFor(); await ada.waitForTimeout(400); await shot(ada, 'partita-chiusa')
