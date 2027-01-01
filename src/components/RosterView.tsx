@@ -40,7 +40,7 @@ export function RosterView() {
         <>
           <div className="mt-4 flex items-center gap-3">
             <MascotImg kind="coach" className="h-16 w-auto shrink-0" />
-            <p className="text-body-medium text-on-surface-variant">{t('Chi gioca prende un voto dopo la partita, poi si sommano bonus e malus.')}</p>
+            <p className="text-body-medium text-on-surface-variant">{t('I punti sono la somma di bonus e malus presi in partita. Chi gioca senza prenderne fa 0.')}</p>
           </div>
           {groups.map(({ title, list }) => (
             <section key={title}>

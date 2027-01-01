@@ -12,6 +12,15 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '1.12.0', date: '2027-01-01',
+    title: { it: 'Solo bonus e malus', en: 'Bonuses and penalties only' },
+    items: [
+      { it: 'Niente più voti: i punti di un giocatore sono solo i suoi bonus, meno i malus. Chi gioca senza prenderne fa 0.', en: 'No more grades: a player’s points are just their bonuses, minus their penalties. Playing without any scores 0.' },
+      { it: 'Per chiudere la partita bastano il risultato e chi ha giocato.', en: 'To close a match you only need the result and who played.' },
+      { it: 'Le partite già chiuse restano com’erano. Se un admin ne riapre una, i punti si ricalcolano con soli bonus e malus.', en: 'Matches already closed stay as they were. If an admin reopens one, its points are recalculated from bonuses and penalties only.' },
+    ],
+  },
+  {
     version: '1.11.0', date: '2026-12-31',
     title: { it: 'Il voto dopo la partita', en: 'Grades after the match' },
     items: [

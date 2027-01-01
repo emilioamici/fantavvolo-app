@@ -57,26 +57,22 @@ export function matchFeed(db: AppDatabase, m: Match): FeedItem[] {
     .sort((a, b) => b.at - a.at || b.id.localeCompare(a.id))
 }
 
-/* ---------- voti ---------- */
-export const VOTE = { min: 1, max: 10, step: 0.5, start: 6 }
-/** Quanti giocatori scesi in campo aspettano ancora il voto. */
-export const missingVotes = (db: AppDatabase, m: Match): number => db.scores.filter((s) => s.matchId === m.id && s.played && s.vote === undefined && db.players.some((p) => p.id === s.playerId)).length
-/** Chiusa prima che ci fossero i voti: resta com'era, con i punti base. */
-const usesBase = (m: Match): boolean => !!m.publishedAt && !m.frozen?.votes
-/** Riaprendo una partita di prima dei voti, i punti base diventano il voto: i totali non cambiano finché non si corregge. */
-export const reopenedScore = (m: Match, s: Score): Partial<Score> => (usesBase(m) && s.played && s.vote === undefined ? { vote: s.base } : {})
+/* ---------- partite chiuse con le regole di prima ---------- */
+/** Da dove partivano i punti quando la partita è stata chiusa: punti base (prima della 1.11.0), voto (1.11.0) o niente, solo bonus e malus. */
+const startsFrom = (m: Match): 'base' | 'vote' | null => (!m.publishedAt || m.frozen?.bonusOnly ? null : m.frozen?.votes ? 'vote' : 'base')
+/** Chiusa quando i punti non erano solo bonus e malus: resta com'era, ma se si riapre i punti cambiano. */
+export const hasOldPoints = (m: Match): boolean => startsFrom(m) !== null
 
 /** Perché la partita non si può ancora chiudere (`null` = si può). */
 export function closeProblem(db: AppDatabase, m: Match): string | null {
   if (!hasResult(m) || m.us === m.them) return t('Prima inserisci il risultato.')
   if (!db.scores.some((s) => s.matchId === m.id && s.played)) return t('Prima indica chi ha giocato.')
-  const n = missingVotes(db, m)
-  return n === 0 ? null : n === 1 ? t('Manca il voto di 1 giocatore.') : t('Mancano i voti di {n} giocatori.', { n })
+  return null
 }
 
 /* ---------- punti di un giocatore ---------- */
 export interface Part { rule: Rule; times: number; points: number }
-export interface PlayerPoints { /** assente = voto ancora da dare */ vote?: number; /** solo nelle partite chiuse prima dei voti */ base?: number; parts: Part[]; total: number }
+export interface PlayerPoints { /** solo nelle partite chiuse con la 1.11.0 */ vote?: number; /** solo nelle partite chiuse prima della 1.11.0 */ base?: number; parts: Part[]; total: number }
 
 const autoApplies = (r: Rule, m: Match): boolean => {
   if (!r.auto || !hasResult(m)) return false
@@ -95,11 +91,12 @@ export function eventParts(score: Score | undefined, match: Match, rules: Rule[]
 }
 export const sumParts = (parts: Part[]): number => round(parts.reduce((s, p) => s + p.points, 0))
 
-/** Voto + bonus − malus; `null` se non è sceso in campo. Finché manca il voto contano solo bonus e malus. */
+/** Bonus − malus; `null` se non è sceso in campo. Le partite chiuse con le regole di prima partono ancora dal voto o dai punti base. */
 export function playerPoints(score: Score | undefined, match: Match, rules: Rule[]): PlayerPoints | null {
   if (!score?.played) return null
   const parts = eventParts(score, match, rules)
-  const from = usesBase(match) ? { base: score.base } : { vote: score.vote }
+  const start = startsFrom(match)
+  const from: Pick<PlayerPoints, 'vote' | 'base'> = start ? { [start]: score[start] } : {}
   return { ...from, parts, total: round((from.base ?? from.vote ?? 0) + sumParts(parts)) }
 }
 

@@ -1,7 +1,7 @@
-import { Flag, Radio, Star, Undo2 } from 'lucide-react'
+import { Flag, ListChecks, Radio, Undo2 } from 'lucide-react'
 import { useState } from 'react'
 import type { Match, Player, Rule } from '../types'
-import { VOTE, canScore, closeProblem, eventCount, eventParts, fmt, isAdmin, matchFeed, matchTitle, missingVotes, pairId, playerPoints, roleName, rulesFor, signed, sumParts } from '../lib/game'
+import { canScore, closeProblem, eventCount, eventParts, fmt, isAdmin, matchFeed, matchTitle, pairId, playerPoints, roleName, rulesFor, signed, sumParts } from '../lib/game'
 import { timeText } from '../lib/notifications'
 import { useLiveSync } from '../lib/useLiveSync'
 import { useNow } from '../lib/useNow'
@@ -72,7 +72,7 @@ function CloseMatch({ m }: { m: Match }) {
     if (!yes) return
     // un altro può aver cambiato qualcosa nel frattempo
     if (closeMatch(m.id)) openSheet({ kind: 'match', id: m.id })
-    else notify(t('Manca ancora qualcosa: controlla risultato e voti.'))
+    else notify(t('Manca ancora qualcosa: controlla il risultato e chi ha giocato.'))
   }
   if (!isAdmin(me)) return <p className="notice">{t('Quando avete finito, un admin chiude la partita. Fino ad allora i punti sono provvisori.')}</p>
   return (
@@ -88,7 +88,7 @@ function CloseMatch({ m }: { m: Match }) {
 export function ScoresSheet({ open, id, onClose }: SheetProps) {
   const { db, me } = useApp()
   const m = db.matches.find((x) => x.id === id)
-  return <Sheet open={open && !!m && canScore(me)} onClose={onClose} title={t('Voti e punteggi')}>{open && m && (m.publishedAt ? <ClosedNotice m={m} /> : <ScoreEditor m={m} />)}</Sheet>
+  return <Sheet open={open && !!m && canScore(me)} onClose={onClose} title={t('Punteggi')}>{open && m && (m.publishedAt ? <ClosedNotice m={m} /> : <ScoreEditor m={m} />)}</Sheet>
 }
 
 /** Tutta la partita in un elenco: ogni tocco si salva da solo. */
@@ -105,7 +105,7 @@ function ScoreEditor({ m }: { m: Match }) {
       </div>
       <SetsWon m={m} />
       <section>
-        <div className="flex items-center justify-between"><h3 className="section-label">{t('Chi ha giocato e voti')}</h3>
+        <div className="flex items-center justify-between"><h3 className="section-label">{t('Chi ha giocato')}</h3>
           {players.some((p) => !score(p.id)?.played) && <button type="button" className="btn btn-text" onClick={() => players.forEach((p) => { if (!score(p.id)?.played) saveScore(m.id, p.id, { played: true }) })}>{t('Tutti')}</button>}
         </div>
         <ul className="space-y-2">
@@ -121,13 +121,6 @@ function ScoreEditor({ m }: { m: Match }) {
                   </button>
                   <input type="checkbox" className="h-5 w-5 shrink-0 accent-[var(--md-sys-color-primary)]" checked={!!pts} aria-label={t('{name} ha giocato', { name: p.name })} onChange={(e) => { saveScore(m.id, p.id, { played: e.target.checked }); if (!e.target.checked) setWho(null) }} />
                 </div>
-                {pts && s && (
-                  <div className="flex items-center justify-between gap-2 px-3 pb-3">
-                    <span className={`text-title-small ${s.vote === undefined ? 'text-error' : ''}`}>{s.vote === undefined ? t('Voto da dare') : t('Voto')}</span>
-                    {/* il primo tocco, su più o meno, parte dalla sufficienza */}
-                    <Stepper label={t('Voto di {name}', { name: p.name })} value={s.vote ?? VOTE.start} text={s.vote === undefined ? '–' : fmt(s.vote)} step={VOTE.step} min={VOTE.min} max={VOTE.max} onChange={(vote) => saveScore(m.id, p.id, { vote: s.vote === undefined ? VOTE.start : vote })} />
-                  </div>
-                )}
                 {expanded && s && (
                   <div className="space-y-1 border-t border-outline-variant p-3">
                     {manual.map((r) => {
@@ -191,7 +184,7 @@ function LiveBoard({ m, before }: { m: Match; before: boolean }) {
       <section aria-label={t('Bonus e malus')}>
         {sel ? (
           <>
-            {before ? <h3 className="text-title-medium">{sel.name}</h3> : <Toggle checked={!!score(sel.id)?.played} onChange={(played) => saveScore(m.id, sel.id, { played })} label={sel.name} hint={t('In campo: dopo la partita prende il voto')} />}
+            {before ? <h3 className="text-title-medium">{sel.name}</h3> : <Toggle checked={!!score(sel.id)?.played} onChange={(played) => saveScore(m.id, sel.id, { played })} label={sel.name} hint={t('Attivo se è sceso in campo')} />}
             <div className="mt-1 grid grid-cols-3 gap-1.5">
               {manual.map((r) => <RuleButton key={r.id} rule={r} times={eventCount(score(sel.id), r.id)} onClick={() => markEvent(m.id, sel.id, r.id)} />)}
             </div>
@@ -227,7 +220,7 @@ function LiveBoard({ m, before }: { m: Match; before: boolean }) {
         </section>
       )}
 
-      {!before && missingVotes(db, m) > 0 && <button type="button" className="btn btn-tonal btn-large w-full" onClick={() => openSheet({ kind: 'scores', id: m.id })}><Star size={20} />{t('Partita finita? Dai i voti')}</button>}
+      {!before && players.some((p) => !score(p.id)?.played) && <button type="button" className="btn btn-tonal btn-large w-full" onClick={() => openSheet({ kind: 'scores', id: m.id })}><ListChecks size={20} />{t('Controlla chi ha giocato')}</button>}
       {!before && <CloseMatch m={m} />}
     </div>
   )

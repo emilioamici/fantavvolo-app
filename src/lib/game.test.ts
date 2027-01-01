@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { AppDatabase, Lineup, Match, Player, Score } from '../types'
 import { createDemoDb, createEmptyDb } from './demo'
-import { addEvent, canScore, closeProblem, draftProblems, missingVotes, reopenedScore, effectiveLineup, eventCount, isAdmin, isLive, matchFeed, matchPoints, openMatches, pairId, playerPoints, playerStats, removeEvent, roleOf, rolePatch, squadResult, standings } from './game'
+import { addEvent, canScore, closeProblem, draftProblems, hasOldPoints, effectiveLineup, eventCount, isAdmin, isLive, matchFeed, matchPoints, openMatches, pairId, playerPoints, playerStats, removeEvent, roleOf, rolePatch, squadResult, standings } from './game'
 import { MATCH_GROUPS, MEMBER_GROUPS, SCORE_GROUPS, mergeDb, parseDb, sameContent, touch } from './merge'
 import { buildReminders, changeEvents, diffNotifications, pushTargets } from './notifications'
 
@@ -21,40 +21,40 @@ function league(): AppDatabase {
   return d
 }
 const match = (id: string, at: number, o: Partial<Match> = {}): Match => ({ id, opponent: 'Loro', home: true, at, lockAt: at, updatedAt: 1, ...o })
-const score = (m: string, p: string, o: Partial<Score> = {}): Score => ({ id: pairId(m, p), matchId: m, playerId: p, played: true, vote: 6, base: 1, events: {}, updatedAt: 1, ...o })
+const score = (m: string, p: string, o: Partial<Score> = {}): Score => ({ id: pairId(m, p), matchId: m, playerId: p, played: true, base: 6, events: {}, updatedAt: 1, ...o })
 const lineup = (m: string, who: string, playerIds: string[], captainId: string, reserveId: string | null = null, updatedAt = 1): Lineup => ({ id: pairId(m, who), matchId: m, memberId: who, playerIds, captainId, reserveId, updatedAt })
 
 describe('punti di un giocatore', () => {
   const d = league()
-  it('voto + bonus − malus, ognuno per quante volte', () => {
-    expect(playerPoints(score('g', 'a', { events: { ace: 2, err: 3 } }), match('g', T), d.rules)?.total).toBe(10.5)
+  it('bonus − malus, ognuno per quante volte', () => {
+    expect(playerPoints(score('g', 'a', { events: { ace: 2, err: 3 } }), match('g', T), d.rules)?.total).toBe(4.5)
   })
   it('i bonus automatici seguono il risultato', () => {
     const total = (us?: number, them?: number) => playerPoints(score('g', 'a'), match('g', T, { us, them }), d.rules)?.total
-    expect([total(3, 0), total(3, 1), total(1, 3), total()]).toEqual([8, 7, 6, 6])
+    expect([total(3, 0), total(3, 1), total(1, 3), total()]).toEqual([2, 1, 0, 0])
   })
   it('chi non gioca non prende punti', () => { expect(playerPoints(score('g', 'a', { played: false }), match('g', T), d.rules)).toBeNull() })
-  it('i punti base non contano; senza voto valgono solo bonus e malus', () => {
-    expect(playerPoints(score('g', 'a', { vote: undefined, base: 9, events: { ace: 1 } }), match('g', T), d.rules)).toMatchObject({ vote: undefined, total: 3 })
+  it('voto e punti base non contano: senza bonus né malus chi gioca fa 0', () => {
+    expect(playerPoints(score('g', 'a', { vote: 7, base: 9 }), match('g', T), d.rules)).toEqual({ parts: [], total: 0 })
   })
-  it('una partita chiusa prima dei voti tiene i punti base, e riaperta li usa come voto', () => {
-    const old = match('g', T, { publishedAt: T + 1, frozen: { rules: d.rules, captain: 2 } })
-    const s = score('g', 'a', { vote: undefined, base: 6.5, events: { ace: 1 } })
-    expect(playerPoints(s, old, d.rules)).toMatchObject({ base: 6.5, total: 9.5 })
-    expect(playerPoints({ ...s, ...reopenedScore(old, s) }, match('g', T), d.rules)).toMatchObject({ vote: 6.5, total: 9.5 })
-    expect(reopenedScore({ ...old, frozen: { ...old.frozen!, votes: true } }, s)).toEqual({})
+  it('le partite chiuse con le regole di prima tengono voto o punti base; riaperte contano solo bonus e malus', () => {
+    const s = score('g', 'a', { vote: 7, base: 6.5, events: { ace: 1 } })
+    const closed = (o: object) => match('g', T, { publishedAt: T + 1, frozen: { rules: d.rules, captain: 2, ...o } })
+    const all = [closed({}), closed({ votes: true }), closed({ votes: true, bonusOnly: true }), match('g', T)]
+    expect(all.map((m) => playerPoints(s, m, d.rules)?.total)).toEqual([9.5, 10, 3, 3])
+    expect(all.map(hasOldPoints)).toEqual([true, true, false, false])
   })
 })
 
 describe('punti della fantasquadra', () => {
   it('il capitano si moltiplica', () => {
     const d = league(); d.matches = [match('g', T)]; d.scores = [score('g', 'a', { events: { ace: 1 } }), score('g', 'b')]; d.lineups = [lineup('g', 'm1', ['a', 'b'], 'a')]
-    expect(squadResult(d, 'm1', d.matches[0])?.total).toBe(9 * 2 + 6)
+    expect(squadResult(d, 'm1', d.matches[0])?.total).toBe(3 * 2 + 0)
   })
   it('la riserva entra una volta sola, senza il bonus del capitano', () => {
-    const d = league(); d.matches = [match('g', T)]; d.scores = [score('g', 'c', { vote: 7 })]; d.lineups = [lineup('g', 'm1', ['a', 'b'], 'a', 'c')]
+    const d = league(); d.matches = [match('g', T)]; d.scores = [score('g', 'c', { events: { ace: 2 } })]; d.lineups = [lineup('g', 'm1', ['a', 'b'], 'a', 'c')]
     const r = squadResult(d, 'm1', d.matches[0])!
-    expect(r.total).toBe(7); expect(r.slots.map((s) => s.sub?.playerId)).toEqual(['c', undefined])
+    expect(r.total).toBe(6); expect(r.slots.map((s) => s.sub?.playerId)).toEqual(['c', undefined])
   })
   it('senza formazione nuova vale l’ultima; quella salvata dopo la chiusura no', () => {
     const d = league(); d.matches = [match('g1', T), match('g2', T + 100 * H)]
@@ -67,10 +67,10 @@ describe('punti della fantasquadra', () => {
     expect(effectiveLineup(d, 'm2', d.matches[0])).toBeNull()
   })
   it('una partita chiusa tiene le sue regole anche se poi cambiano', () => {
-    const d = league(); d.matches = [match('g', T, { publishedAt: T + 1, frozen: { rules: d.rules, captain: 2, votes: true } })]; d.scores = [score('g', 'a', { events: { ace: 1 } })]; d.lineups = [lineup('g', 'm1', ['a', 'b'], 'a')]
+    const d = league(); d.matches = [match('g', T, { publishedAt: T + 1, frozen: { rules: d.rules, captain: 2, votes: true, bonusOnly: true } })]; d.scores = [score('g', 'a', { events: { ace: 1 } })]; d.lineups = [lineup('g', 'm1', ['a', 'b'], 'a')]
     d.rules = d.rules.map((r) => ({ ...r, points: 100 })); d.settings.captain = 3
-    expect(matchPoints(d, d.matches[0]).get('a')?.total).toBe(9)
-    expect(standings(d)[0]).toMatchObject({ total: 18, rank: 1, wins: 1 })
+    expect(matchPoints(d, d.matches[0]).get('a')?.total).toBe(3)
+    expect(standings(d)[0]).toMatchObject({ total: 6, rank: 1, wins: 1 })
   })
 })
 
@@ -134,7 +134,7 @@ describe('partita live', () => {
     expect(eventCount(m.scores[0], 'ace')).toBe(3)
     expect(sameContent(m, mergeDb(b, a))).toBe(true)
     expect(sameContent(m, mergeDb(m, a))).toBe(true)
-    expect(playerPoints(m.scores[0], m.matches[0], m.rules)?.total).toBe(15)
+    expect(playerPoints(m.scores[0], m.matches[0], m.rules)?.total).toBe(9)
   })
   it('un tocco tolto non torna dal dispositivo che non lo sa ancora', () => {
     const a = edit(live(), (s) => addEvent(s, 'err', 'm1', 10), 10)
@@ -149,10 +149,10 @@ describe('partita live', () => {
     for (let i = 0; i < 2; i++) s = { ...s, ...removeEvent(s, 'ace') }
     expect(eventCount(s, 'ace')).toBe(0)
   })
-  it('voto dato da uno e bonus segnato dall’altro restano entrambi', () => {
-    const d = live()
-    const m = mergeDb(edit(d, () => ({ vote: 7 }), 10), edit(d, (s) => addEvent(s, 'ace', 'm2', 11), 11))
-    expect(m.scores[0].vote).toBe(7); expect(eventCount(m.scores[0], 'ace')).toBe(2)
+  it('chi ha giocato, segnato da uno, e il bonus segnato dall’altro restano entrambi', () => {
+    const d = live(); d.scores = [score('g', 'a', { played: false, events: { ace: 1 } })]
+    const m = mergeDb(edit(d, () => ({ played: true }), 10), edit(d, (s) => addEvent(s, 'ace', 'm2', 11, false), 11))
+    expect(m.scores[0].played).toBe(true); expect(eventCount(m.scores[0], 'ace')).toBe(2)
   })
   it('chi segna il risultato con dati vecchi non riapre la partita chiusa da un altro', () => {
     const d = editMatch(live(), { us: 3, them: 0 }, 5)
@@ -172,22 +172,16 @@ describe('partita live', () => {
     const m = as('manager', 10).members[1]
     expect([canScore(m), isAdmin(m), canScore(d.members[1]), canScore(d.members[0])]).toEqual([true, false, false, true])
     expect(roleOf(mergeDb(as('admin', 10), as('manager', 20)).members[1])).toBe('manager')
-    expect(buildReminders({ ...d, matches: [match('g', T)] }, m, 3, T - 48 * H).find((r) => r.kind === 'todo')?.body).toBe('Inserisci voti e punteggi di Noi – Loro.')
+    expect(buildReminders({ ...d, matches: [match('g', T)] }, m, 3, T - 48 * H).find((r) => r.kind === 'todo')?.body).toBe('Inserisci i punteggi di Noi – Loro.')
   })
   it('un malus segnato prima della partita non dice che ha giocato, e conta quando gioca', () => {
-    const d = league(); d.matches = [match('g', T)]; d.scores = [score('g', 'a', { played: false, vote: undefined, updatedAt: 0 })]
+    const d = league(); d.matches = [match('g', T)]; d.scores = [score('g', 'a', { played: false, updatedAt: 0 })]
     const early = edit(d, (s) => addEvent(s, 'err', 'm1', T - H, false), T - H)
     expect(early.scores[0].played).toBe(false)
     expect(matchPoints(early, early.matches[0]).size).toBe(0)
     expect(matchFeed(early, early.matches[0])).toHaveLength(1)
-    const done = edit(early, () => ({ played: true, vote: 7 }), T + H)
-    expect(matchPoints(done, done.matches[0]).get('a')?.total).toBe(6.5)
-  })
-  it('non si chiude finché chi ha giocato non ha il voto', () => {
-    const d = live(); const m = { ...d.matches[0], us: 3, them: 1 }
-    d.scores = [score('g', 'a'), score('g', 'b', { vote: undefined }), score('g', 'c', { played: false, vote: undefined }), score('g', 'eliminato', { vote: undefined })]
-    expect(missingVotes(d, m)).toBe(1)
-    expect(closeProblem(d, m)).toBe('Manca il voto di 1 giocatore.')
+    const done = edit(early, () => ({ played: true }), T + H)
+    expect(matchPoints(done, done.matches[0]).get('a')?.total).toBe(-0.5)
   })
   it('è in corso dall’inizio finché non si chiude; si chiude solo con risultato e giocatori', () => {
     const d = live(); const m = d.matches[0]
@@ -206,7 +200,7 @@ describe('notifiche', () => {
     expect(diffNotifications(a, b, 'm1', now)).toEqual([])
     const moved = { ...b, matches: [match('g', T + H, { by: 'm1' })] }
     expect(diffNotifications(b, moved, 'm2', now)[0].title).toContain('Orario cambiato')
-    const done = { ...b, scores: [score('g', 'a')], lineups: [lineup('g', 'm2', ['a', 'b'], 'a')], matches: [match('g', T, { by: 'm1', publishedAt: T + 1, frozen: { rules: [], captain: 2, votes: true } })] }
+    const done = { ...b, scores: [score('g', 'a', { events: { ace: 2 } })], lineups: [lineup('g', 'm2', ['a', 'b'], 'a')], matches: [match('g', T, { by: 'm1', publishedAt: T + 1, frozen: { rules: a.rules, captain: 2, votes: true, bonusOnly: true } })] }
     expect(changeEvents(b, done, now)[0].body(done.members[1])).toBe('Hai fatto 12 punti (1º).')
   })
   it('il push va solo a chi ha l’email e vuole quell’avviso', () => {
